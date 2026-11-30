@@ -19,6 +19,7 @@
 
 #include "ibm-qdmi-device/constants.h"
 #include "ibm-qdmi-device/diagnostics.h"
+#include "ibm_qdmi/conformance.hpp"
 #include "ibm_qdmi/device.h"
 
 #include "Http.hpp"
@@ -39,6 +40,7 @@
 #include <limits>
 #include <new>
 #include <numbers>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <thread>
@@ -50,6 +52,10 @@ constexpr auto* PROGRAM =
     "OPENQASM 3; include \"stdgates.inc\"; qubit[2] q; bit[2] z; bit a; "
     "z[0] = measure q[1]; a = measure q[0];";
 constexpr auto PROGRAM_SIZE = std::char_traits<char>::length(PROGRAM);
+constexpr auto* SECOND_PROGRAM =
+    "OPENQASM 3.0; qubit[2] q; bit b; b = measure q[0];";
+constexpr auto SECOND_PROGRAM_SIZE =
+    std::char_traits<char>::length(SECOND_PROGRAM);
 class DeviceTest : public testing::Test {
 protected:
   ibm::test_support::HttpStub http;
@@ -117,30 +123,32 @@ protected:
   }
 };
 
-TEST_F(DeviceTest, QueryContractAndDirectedCalibration) {
-  EXPECT_EQ(IBM_QDMI_device_session_query_device_property(
-                session, QDMI_DEVICE_PROPERTY_NAME, 0, nullptr, nullptr),
-            QDMI_ERROR_BADSTATE);
+TEST_F(DeviceTest, DeviceConformance) {
+  // The Auth object captures the transport during initialization.
+  auto& transport = ibm::internal::hooks().transport;
+  transport = [scripted = transport,
+               status = data["status"].dump()](const ibm::Request& request) {
+    if (request.url.ends_with("/status")) {
+      EXPECT_FALSE(request.post);
+      EXPECT_TRUE(request.form.empty());
+      return ibm::Response{.status = 200, .body = status, .retryAfter = {}};
+    }
+    return scripted(request);
+  };
+  ASSERT_NO_FATAL_FAILURE(initialize());
+
+  qdmi::conformance::check_device(
+      session, QDMI_PROGRAM_FORMAT_QASM3, std::span{PROGRAM, PROGRAM_SIZE + 1},
+      std::span{SECOND_PROGRAM, SECOND_PROGRAM_SIZE + 1});
+}
+
+TEST_F(DeviceTest, DirectedCalibrationAndAuthentication) {
   initialize();
-  EXPECT_EQ(IBM_QDMI_device_session_init(session), QDMI_ERROR_BADSTATE);
   EXPECT_EQ(IBM_QDMI_device_session_set_parameter(
                 session, QDMI_DEVICE_SESSION_PARAMETER_TOKEN, 0, nullptr),
             QDMI_ERROR_BADSTATE);
-  std::size_t required = 0;
-  ASSERT_EQ(IBM_QDMI_device_session_query_device_property(
-                session, QDMI_DEVICE_PROPERTY_NAME, 999, nullptr, &required),
-            QDMI_SUCCESS);
-  EXPECT_EQ(required, std::string("ibm_test").size() + 1);
-  std::vector<char> name(required);
-  EXPECT_EQ(IBM_QDMI_device_session_query_device_property(
-                session, QDMI_DEVICE_PROPERTY_NAME, required - 1, name.data(),
-                nullptr),
-            QDMI_ERROR_INVALIDARGUMENT);
-  EXPECT_EQ(name.front(), '\0');
-  EXPECT_EQ(
-      IBM_QDMI_device_session_query_device_property(
-          session, QDMI_DEVICE_PROPERTY_NAME, required, name.data(), nullptr),
-      QDMI_SUCCESS);
+  const auto name = handles<char>(QDMI_DEVICE_PROPERTY_NAME);
+  ASSERT_FALSE(name.empty());
   EXPECT_STREQ(name.data(), "ibm_test");
   const auto sites = handles<IBM_QDMI_Site>(QDMI_DEVICE_PROPERTY_SITES);
   const auto operations =
@@ -209,24 +217,13 @@ TEST_F(DeviceTest, DiagnosticClearsAfterSuccess) {
             IBM_QDMI_DIAGNOSTIC_INVALID_ARGUMENT);
 }
 
-TEST_F(DeviceTest, StaticPropertiesUseCorrectTypesWithoutRequests) {
+TEST_F(DeviceTest, BackendCapabilitiesAreAvailableWithoutRequests) {
   data["configuration"]["supported_instructions"] = {"x", "measure", "if_else"};
   initialize();
   const auto before = http.requests().size();
-  for (const auto property : {
-           QDMI_DEVICE_PROPERTY_VERSION,
-           QDMI_DEVICE_PROPERTY_LIBRARYVERSION,
-           QDMI_DEVICE_PROPERTY_DURATIONUNIT,
-       }) {
-    std::array<char, 32> value{};
-    EXPECT_EQ(IBM_QDMI_device_session_query_device_property(
-                  session, property, value.size(), value.data(), nullptr),
-              QDMI_SUCCESS);
-    EXPECT_NE(value.front(), '\0');
-    if (property == QDMI_DEVICE_PROPERTY_LIBRARYVERSION) {
-      EXPECT_STREQ(value.data(), QDMI_VERSION);
-    }
-  }
+  const auto version = handles<char>(QDMI_DEVICE_PROPERTY_LIBRARYVERSION);
+  ASSERT_FALSE(version.empty());
+  EXPECT_STREQ(version.data(), QDMI_VERSION);
   double scale = 0;
   EXPECT_EQ(IBM_QDMI_device_session_query_device_property(
                 session, QDMI_DEVICE_PROPERTY_DURATIONSCALEFACTOR,
@@ -252,12 +249,6 @@ TEST_F(DeviceTest, StaticPropertiesUseCorrectTypesWithoutRequests) {
   EXPECT_EQ(branch.at("constraints").at("max-control-flow-nesting-depth"), 1);
   EXPECT_EQ(branch.at("constraints").at("requires-register-equality"), 1);
   EXPECT_EQ(branch.at("constraints").at("unitary-only-branches"), 1);
-  for (const auto reserved : {8, 9}) {
-    EXPECT_EQ(IBM_QDMI_device_session_query_device_property(
-                  session, static_cast<QDMI_Device_Property>(reserved), 0,
-                  nullptr, nullptr),
-              QDMI_ERROR_NOTSUPPORTED);
-  }
   EXPECT_EQ(IBM_QDMI_device_session_query_device_property(
                 session, QDMI_DEVICE_PROPERTY_CUSTOM1, 0, nullptr, nullptr),
             QDMI_ERROR_NOTSUPPORTED);
@@ -366,22 +357,12 @@ TEST_F(DeviceTest, ForeignHandlesAndCalibrationSnapshots) {
             QDMI_ERROR_NOTSUPPORTED);
 }
 
-TEST_F(DeviceTest, InvalidArgumentsDoNotMakeRequests) {
-  EXPECT_EQ(IBM_QDMI_device_session_alloc(nullptr), QDMI_ERROR_INVALIDARGUMENT);
-  EXPECT_EQ(IBM_QDMI_device_session_init(nullptr), QDMI_ERROR_INVALIDARGUMENT);
-  EXPECT_EQ(IBM_QDMI_device_session_query_device_property(
-                nullptr, QDMI_DEVICE_PROPERTY_NAME, 0, nullptr, nullptr),
+TEST_F(DeviceTest, InvalidCredentialsDoNotMakeRequests) {
+  EXPECT_EQ(IBM_QDMI_device_session_set_parameter(
+                session, QDMI_DEVICE_SESSION_PARAMETER_TOKEN, 1, "x"),
             QDMI_ERROR_INVALIDARGUMENT);
-  for (const auto size : {0U, 1U}) {
-    EXPECT_EQ(IBM_QDMI_device_session_set_parameter(
-                  session, QDMI_DEVICE_SESSION_PARAMETER_TOKEN, size, "x"),
-              QDMI_ERROR_INVALIDARGUMENT);
-  }
   EXPECT_EQ(IBM_QDMI_device_session_set_parameter(
                 session, QDMI_DEVICE_SESSION_PARAMETER_TOKEN, 4, "a\0b"),
-            QDMI_ERROR_INVALIDARGUMENT);
-  EXPECT_EQ(IBM_QDMI_device_session_set_parameter(
-                session, QDMI_DEVICE_SESSION_PARAMETER_MAX, 0, nullptr),
             QDMI_ERROR_INVALIDARGUMENT);
   set(session, QDMI_DEVICE_SESSION_PARAMETER_TOKEN, "");
   EXPECT_EQ(IBM_QDMI_device_session_init(session), QDMI_ERROR_PERMISSIONDENIED);
@@ -468,7 +449,7 @@ TEST_F(DeviceTest, MalformedAuthenticationStopsBeforeBackendRequests) {
   }
 }
 
-TEST_F(DeviceTest, OperationAndSitePropertiesValidateBuffersAndParameters) {
+TEST_F(DeviceTest, OperationAndSiteCalibrationAndParameters) {
   initialize();
   const auto sites = handles<IBM_QDMI_Site>(QDMI_DEVICE_PROPERTY_SITES);
   const auto operations =
@@ -739,8 +720,6 @@ TEST_F(DeviceJobMockTest, JobRetainsSessionAndFreeNeverCancels) {
   queueStatus("Completed");
   EXPECT_EQ(IBM_QDMI_device_job_wait(job, 1), QDMI_SUCCESS);
   EXPECT_EQ(IBM_QDMI_device_finalize(), QDMI_ERROR_FATAL);
-  EXPECT_EQ(IBM_QDMI_device_job_check(job, nullptr),
-            QDMI_ERROR_INVALIDARGUMENT);
   IBM_QDMI_device_job_free(job);
   EXPECT_EQ(IBM_QDMI_device_job_submit(job), QDMI_ERROR_INVALIDARGUMENT);
   EXPECT_FALSE(std::ranges::any_of(http.requests(), [](const auto& request) {
@@ -749,20 +728,12 @@ TEST_F(DeviceJobMockTest, JobRetainsSessionAndFreeNeverCancels) {
 }
 
 TEST_F(DeviceJobMockTest, ParameterAndPropertyContracts) {
+  EXPECT_EQ(IBM_QDMI_device_job_submit(job), QDMI_ERROR_BADSTATE);
   EXPECT_EQ(IBM_QDMI_device_job_query_property(job, QDMI_DEVICE_JOB_PROPERTY_ID,
                                                0, nullptr, nullptr),
             QDMI_ERROR_BADSTATE);
-  EXPECT_EQ(
-      IBM_QDMI_device_job_query_property(
-          job, static_cast<QDMI_Device_Job_Property>(2), 0, nullptr, nullptr),
-      QDMI_ERROR_NOTSUPPORTED);
-  EXPECT_EQ(
-      IBM_QDMI_device_job_query_property(
-          job, QDMI_DEVICE_JOB_PROPERTY_PROGRAMFORMAT, 0, nullptr, nullptr),
-      QDMI_ERROR_BADSTATE);
   const std::size_t one = 1;
   for (const auto parameter : {
-           QDMI_DEVICE_JOB_PARAMETER_SHOTSNUM,
            IBM_QDMI_DEVICE_JOB_PARAMETER_MAX_EXECUTION_TIME,
            IBM_QDMI_DEVICE_JOB_PARAMETER_DYNAMICAL_DECOUPLING,
        }) {
@@ -798,20 +769,6 @@ TEST_F(DeviceJobMockTest, ParameterAndPropertyContracts) {
       IBM_QDMI_device_job_set_programs(job, unsupported, 1, nullptr, nullptr),
       QDMI_ERROR_NOTSUPPORTED);
   configure();
-  const auto format = QDMI_PROGRAM_FORMAT_QASM3;
-  EXPECT_EQ(setProgram(job, format, PROGRAM_SIZE, PROGRAM),
-            QDMI_ERROR_INVALIDARGUMENT);
-  for (const auto property : {
-           QDMI_DEVICE_JOB_PROPERTY_PROGRAMFORMAT,
-           QDMI_DEVICE_JOB_PROPERTY_PROGRAMSNUM,
-           QDMI_DEVICE_JOB_PROPERTY_SHOTSNUM,
-       }) {
-    std::size_t size = 0;
-    EXPECT_EQ(
-        IBM_QDMI_device_job_query_property(job, property, 0, nullptr, &size),
-        QDMI_SUCCESS);
-    EXPECT_GT(size, 0);
-  }
   submit();
   EXPECT_EQ(nlohmann::json::parse(http.requests().back().body)["cost"], 42);
   std::array<char, 32> id{};
@@ -1156,126 +1113,34 @@ TEST_F(DeviceJobMockTest, ExecutorCannotDiscardConfiguredSamplerOptions) {
             QDMI_ERROR_OUTOFRANGE);
 }
 
-TEST_F(DeviceJobMockTest, ProgramListsValidateCopyAndProbeWithoutMutation) {
+TEST_F(DeviceJobMockTest, InvalidQasmReplacementPreservesSubmission) {
   const auto format = QDMI_PROGRAM_FORMAT_QASM3;
-  std::size_t count = 99;
-  ASSERT_EQ(IBM_QDMI_device_job_query_property(
-                job, QDMI_DEVICE_JOB_PROPERTY_PROGRAMSNUM, sizeof(count),
-                &count, nullptr),
-            QDMI_ERROR_BADSTATE);
-  EXPECT_EQ(count, 99);
-  EXPECT_EQ(
-      IBM_QDMI_device_job_set_programs(nullptr, format, 1, nullptr, nullptr),
-      QDMI_ERROR_INVALIDARGUMENT);
-  EXPECT_EQ(IBM_QDMI_device_job_set_programs(job, format, 0, nullptr, nullptr),
-            QDMI_ERROR_INVALIDARGUMENT);
-  EXPECT_EQ(IBM_QDMI_device_job_set_programs(job, QDMI_PROGRAM_FORMAT_MAX, 1,
-                                             nullptr, nullptr),
-            QDMI_ERROR_INVALIDARGUMENT);
-  for (const auto reserved : {6, 9}) {
-    EXPECT_EQ(IBM_QDMI_device_job_set_programs(
-                  job, static_cast<QDMI_Program_Format>(reserved), 1, nullptr,
-                  nullptr),
-              QDMI_ERROR_NOTSUPPORTED);
-  }
   EXPECT_EQ(IBM_QDMI_device_job_set_programs(
                 job, IBM_QDMI_PROGRAM_FORMAT_EXECUTOR, 2, nullptr, nullptr),
             QDMI_ERROR_NOTSUPPORTED);
-  ASSERT_EQ(IBM_QDMI_device_job_set_programs(job, format, 2, nullptr, nullptr),
+  const std::array sizes{PROGRAM_SIZE + 1, SECOND_PROGRAM_SIZE + 1};
+  const std::array<const void*, 2> programs{PROGRAM, SECOND_PROGRAM};
+  ASSERT_EQ(IBM_QDMI_device_job_set_programs(job, format, programs.size(),
+                                             sizes.data(), programs.data()),
             QDMI_SUCCESS);
-  EXPECT_EQ(IBM_QDMI_device_job_get_program(job, 0, 0, nullptr, nullptr),
-            QDMI_ERROR_BADSTATE);
-  QDMI_Job_Status missingStatus{};
-  EXPECT_EQ(IBM_QDMI_device_job_get_program_status(job, 0, &missingStatus),
-            QDMI_ERROR_BADSTATE);
-  EXPECT_EQ(IBM_QDMI_device_job_get_program_status(job, 0, nullptr),
-            QDMI_ERROR_BADSTATE);
-  EXPECT_EQ(IBM_QDMI_device_job_query_property(
-                job, QDMI_DEVICE_JOB_PROPERTY_PROGRAMSNUM, 0, nullptr, nullptr),
-            QDMI_ERROR_BADSTATE);
-  std::string second = "OPENQASM 3.0; qubit[2] q; bit b; b = measure q[0];";
-  const std::array sizes{PROGRAM_SIZE + 1, second.size() + 1};
-  const std::array<const void*, 2> programs{PROGRAM, second.c_str()};
-  EXPECT_EQ(IBM_QDMI_device_job_set_programs(job, format, 2, nullptr,
-                                             programs.data()),
-            QDMI_ERROR_INVALIDARGUMENT);
-  const std::array<const void*, 2> nullProgram{PROGRAM, nullptr};
-  EXPECT_EQ(IBM_QDMI_device_job_set_programs(job, format, 2, sizes.data(),
-                                             nullProgram.data()),
-            QDMI_ERROR_INVALIDARGUMENT);
-  const std::array zeroSizes{PROGRAM_SIZE + 1, std::size_t{0}};
-  EXPECT_EQ(IBM_QDMI_device_job_set_programs(job, format, 2, zeroSizes.data(),
-                                             programs.data()),
-            QDMI_ERROR_INVALIDARGUMENT);
-  EXPECT_EQ(setProgram(job, format, PROGRAM_SIZE, PROGRAM),
-            QDMI_ERROR_INVALIDARGUMENT);
-  const std::array<char, 3> embeddedNull{'x', '\0', '\0'};
-  EXPECT_EQ(setProgram(job, format, embeddedNull.size(), embeddedNull.data()),
-            QDMI_ERROR_INVALIDARGUMENT);
-  ASSERT_EQ(IBM_QDMI_device_job_set_programs(job, format, 2, sizes.data(),
-                                             programs.data()),
-            QDMI_SUCCESS);
-  second.assign("changed");
-  std::array<char, 128> buffer{};
-  std::size_t required = 0;
-  ASSERT_EQ(IBM_QDMI_device_job_get_program(job, 1, 0, nullptr, &required),
-            QDMI_SUCCESS);
-  EXPECT_EQ(
-      required,
-      std::string("OPENQASM 3.0; qubit[2] q; bit b; b = measure q[0];").size() +
-          1);
-  EXPECT_EQ(IBM_QDMI_device_job_get_program(job, 1, required - 1, buffer.data(),
-                                            nullptr),
-            QDMI_ERROR_INVALIDARGUMENT);
-  ASSERT_EQ(IBM_QDMI_device_job_get_program(job, 1, buffer.size(),
-                                            buffer.data(), nullptr),
-            QDMI_SUCCESS);
-  EXPECT_STREQ(buffer.data(),
-               "OPENQASM 3.0; qubit[2] q; bit b; b = measure q[0];");
-  const std::string invalid = "invalid";
-  const std::array invalidSizes{PROGRAM_SIZE + 1, invalid.size() + 1};
-  const std::array<const void*, 2> invalidPrograms{
-      PROGRAM,
-      invalid.c_str(),
-  };
+
+  constexpr auto invalid = std::to_array("invalid");
+  const std::array invalidSizes{PROGRAM_SIZE + 1, invalid.size()};
+  const std::array<const void*, 2> invalidPrograms{PROGRAM, invalid.data()};
   EXPECT_EQ(IBM_QDMI_device_job_set_programs(
-                job, format, 2, invalidSizes.data(), invalidPrograms.data()),
+                job, format, invalidPrograms.size(), invalidSizes.data(),
+                invalidPrograms.data()),
             QDMI_ERROR_INVALIDARGUMENT);
   ASSERT_EQ(IBM_QDMI_device_job_set_programs(
                 job, IBM_QDMI_PROGRAM_FORMAT_EXECUTOR, 1, nullptr, nullptr),
             QDMI_SUCCESS);
-  ASSERT_EQ(IBM_QDMI_device_job_query_property(
-                job, QDMI_DEVICE_JOB_PROPERTY_PROGRAMSNUM, sizeof(count),
-                &count, nullptr),
-            QDMI_SUCCESS);
-  EXPECT_EQ(count, 2);
-  QDMI_Program_Format stored{};
-  ASSERT_EQ(IBM_QDMI_device_job_query_property(
-                job, QDMI_DEVICE_JOB_PROPERTY_PROGRAMFORMAT, sizeof(stored),
-                &stored, nullptr),
-            QDMI_SUCCESS);
-  EXPECT_EQ(stored, format);
-  QDMI_Job_Status status{};
-  EXPECT_EQ(IBM_QDMI_device_job_get_program_status(job, 1, nullptr),
-            QDMI_ERROR_NOTSUPPORTED);
-  EXPECT_EQ(IBM_QDMI_device_job_get_program_status(job, 2, &status),
-            QDMI_ERROR_OUTOFRANGE);
-  EXPECT_EQ(IBM_QDMI_device_job_get_program_status(job, 2, nullptr),
-            QDMI_ERROR_OUTOFRANGE);
-  EXPECT_EQ(IBM_QDMI_device_job_get_program_status(job, 1, &status),
-            QDMI_ERROR_NOTSUPPORTED);
-  EXPECT_EQ(IBM_QDMI_device_job_get_program(job, 2, 0, nullptr, nullptr),
-            QDMI_ERROR_OUTOFRANGE);
-  EXPECT_EQ(IBM_QDMI_device_job_get_results(job, 2, QDMI_JOB_RESULT_SHOTS, 0,
-                                            nullptr, nullptr),
-            QDMI_ERROR_OUTOFRANGE);
-  for (const auto reserved : {0, 1}) {
-    EXPECT_EQ(
-        IBM_QDMI_device_job_set_parameter(
-            job, static_cast<QDMI_Device_Job_Parameter>(reserved), 0, nullptr),
-        QDMI_ERROR_NOTSUPPORTED);
-  }
-  submit();
+
+  ASSERT_NO_FATAL_FAILURE(submit());
+  const auto submitted = nlohmann::json::parse(http.requests().back().body);
+  const auto& pubs = submitted.at("params").at("pubs");
+  ASSERT_EQ(pubs.size(), programs.size());
+  EXPECT_EQ(pubs.at(0).at(0), PROGRAM);
+  EXPECT_EQ(pubs.at(1).at(0), SECOND_PROGRAM);
   EXPECT_EQ(IBM_QDMI_device_job_set_programs(job, format, 1, nullptr, nullptr),
             QDMI_ERROR_BADSTATE);
 }

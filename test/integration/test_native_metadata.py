@@ -54,7 +54,11 @@ def test_live_checker_offline(native: Native, service: Service, *, optional: boo
 
 @pytest.mark.parametrize(
     ("failure", "category"),
-    [("count", "qubit count"), ("authentication", "session initialization: QDMI status -8")],
+    [
+        ("count", "qubit count"),
+        ("version", "QDMI version"),
+        ("authentication", "session initialization: QDMI status -8"),
+    ],
 )
 def test_live_checker_failure_cleanup(
     native: Native, service: Service, monkeypatch: pytest.MonkeyPatch, failure: str, category: str
@@ -70,6 +74,14 @@ def test_live_checker_failure_cleanup(
     monkeypatch.setattr(native, "free", free)
     if failure == "authentication":
         service.errors["auth"] = 403
+    if failure == "version":
+        original_text = metadata_checks.text
+
+        def older_version(query: Query, name: str) -> str:
+            value = original_text(query, name)
+            return "1.3.9" if name == "QDMI version" else value
+
+        monkeypatch.setattr(metadata_checks, "text", older_version)
     with pytest.raises(MetadataError, match=f"^{category}$"):
         validate_backend(native, "ibm_test", 3 if failure == "count" else 2, service.parameters)
     assert len(freed) == 1
