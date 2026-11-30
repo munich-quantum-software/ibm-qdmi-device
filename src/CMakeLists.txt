@@ -27,6 +27,16 @@ else()
     DESTINATION "${notice_dir}"
     COMPONENT ${QDMI_TARGET_NAME}_Runtime)
 endif()
+# manylinux wheel repair bundles the OpenSSL 3 libraries from this RPM.
+set(openssl_notice "/usr/share/licenses/openssl3-libs/LICENSE.txt")
+if(SKBUILD
+   AND CMAKE_SYSTEM_NAME STREQUAL "Linux"
+   AND EXISTS "${openssl_notice}")
+  install(
+    FILES "${openssl_notice}"
+    DESTINATION "${notice_dir}/openssl"
+    COMPONENT ${QDMI_TARGET_NAME}_Runtime)
+endif()
 set(dependencies qdmi cpr curl nlohmann_json zlib)
 set(licenses LICENSE LICENSE COPYING LICENSE.MIT LICENSE.md)
 foreach(dependency filename IN ZIP_LISTS dependencies licenses)
