@@ -24,33 +24,48 @@ string(
   LENGTH 8
   ALPHABET 0123456789abcdef suffix)
 set(prefix "${work}/prefix-${suffix}")
-set(relocated "${work}/relocated-${suffix}")
-set(consumer "${work}/consumer")
+set(consumer "${work}/consumer-${suffix}")
 
 function(run)
   execute_process(COMMAND ${ARGV} COMMAND_ERROR_IS_FATAL ANY)
 endfunction()
 
-run("${CMAKE_COMMAND}"
-    -S
-    "${source}"
-    -B
-    "${work}/producer"
-    -DCMAKE_BUILD_TYPE=Release
-    -DBUILD_IBM_QDMI_TESTS=OFF)
-run("${CMAKE_COMMAND}" --build "${work}/producer" --config Release)
-foreach(component Runtime Development)
+if(DEFINED installed_prefix)
+  set(notices LICENSE cpr/LICENSE nlohmann_json/LICENSE.MIT zlib/LICENSE.md qdmi/LICENSE)
+  if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
+    list(APPEND notices openssl/LICENSE.txt)
+  endif()
+  if(NOT APPLE)
+    list(APPEND notices curl/COPYING)
+  endif()
+  foreach(notice IN LISTS notices)
+    if(NOT EXISTS "${installed_prefix}/licenses/${notice}")
+      message(FATAL_ERROR "Missing archive notice: ${notice}")
+    endif()
+  endforeach()
+else()
+  set(installed_prefix "${work}/relocated-${suffix}")
   run("${CMAKE_COMMAND}"
-      --install
+      -S
+      "${source}"
+      -B
       "${work}/producer"
-      --config
-      Release
-      --prefix
-      "${prefix}"
-      --component
-      "${package}_${component}")
-endforeach()
-file(RENAME "${prefix}" "${relocated}")
+      -DCMAKE_BUILD_TYPE=Release
+      -DBUILD_IBM_QDMI_TESTS=OFF)
+  run("${CMAKE_COMMAND}" --build "${work}/producer" --config Release)
+  foreach(component Runtime Development)
+    run("${CMAKE_COMMAND}"
+        --install
+        "${work}/producer"
+        --config
+        Release
+        --prefix
+        "${prefix}"
+        --component
+        "${package}_${component}")
+  endforeach()
+  file(RENAME "${prefix}" "${installed_prefix}")
+endif()
 
 file(
   WRITE "${consumer}/main.c"
@@ -70,17 +85,16 @@ file(
   [=[
 cmake_minimum_required(VERSION 3.24)
 project(installed-consumer LANGUAGES C)
-find_package(@package@ REQUIRED CONFIG PATHS "@relocated@" NO_DEFAULT_PATH)
+find_package(@package@ REQUIRED CONFIG PATHS "@installed_prefix@" NO_DEFAULT_PATH)
 add_executable(consumer main.c)
 target_compile_features(consumer PRIVATE c_std_11)
 target_link_libraries(consumer PRIVATE ibm-qdmi-device::ibm-qdmi-device)
-if(WIN32)
-  add_custom_command(TARGET consumer POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different
-      $<TARGET_FILE:ibm-qdmi-device::ibm-qdmi-device> $<TARGET_FILE_DIR:consumer>)
-endif()
 enable_testing()
 add_test(NAME installed-consumer COMMAND consumer)
+if(WIN32)
+  set_tests_properties(installed-consumer PROPERTIES ENVIRONMENT_MODIFICATION
+    "PATH=path_list_prepend:$<TARGET_FILE_DIR:ibm-qdmi-device::ibm-qdmi-device>")
+endif()
 foreach(property QDMI_DEVICE_ID QDMI_DEVICE_PREFIX QDMI_MANIFEST_NAME)
   get_target_property(value ibm-qdmi-device::ibm-qdmi-device ${property})
   if(NOT value)
@@ -98,11 +112,11 @@ add_test(
           "@source@/test/catalogue.cmake")
 ]=]
   @ONLY)
-run("${CMAKE_COMMAND}" -S "${consumer}" -B "${work}/consumer-${suffix}" -DCMAKE_BUILD_TYPE=Release)
-run("${CMAKE_COMMAND}" --build "${work}/consumer-${suffix}" --config Release)
+run("${CMAKE_COMMAND}" -S "${consumer}" -B "${consumer}" -DCMAKE_BUILD_TYPE=Release)
+run("${CMAKE_COMMAND}" --build "${consumer}" --config Release)
 run("${CMAKE_CTEST_COMMAND}"
     --test-dir
-    "${work}/consumer-${suffix}"
+    "${consumer}"
     -C
     Release
     --output-on-failure

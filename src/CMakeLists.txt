@@ -17,6 +17,38 @@
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
+# Keep the notices of the fetched libraries with their compiled code.
+set(notice_dir "${CMAKE_INSTALL_DATADIR}/licenses/${QDMI_TARGET_NAME}")
+if(SKBUILD)
+  set(notice_dir "${SKBUILD_METADATA_DIR}/licenses")
+else()
+  install(
+    FILES "${PROJECT_SOURCE_DIR}/LICENSE"
+    DESTINATION "${notice_dir}"
+    COMPONENT ${QDMI_TARGET_NAME}_Runtime)
+endif()
+# manylinux wheel repair bundles the OpenSSL 3 libraries from this RPM.
+set(openssl_notice "/usr/share/licenses/openssl3-libs/LICENSE.txt")
+if(SKBUILD
+   AND CMAKE_SYSTEM_NAME STREQUAL "Linux"
+   AND EXISTS "${openssl_notice}")
+  install(
+    FILES "${openssl_notice}"
+    DESTINATION "${notice_dir}/openssl"
+    COMPONENT ${QDMI_TARGET_NAME}_Runtime)
+endif()
+set(dependencies qdmi cpr curl nlohmann_json zlib)
+set(licenses LICENSE LICENSE COPYING LICENSE.MIT LICENSE.md)
+foreach(dependency filename IN ZIP_LISTS dependencies licenses)
+  FetchContent_GetProperties(${dependency})
+  if(${dependency}_SOURCE_DIR)
+    install(
+      FILES "${${dependency}_SOURCE_DIR}/${filename}"
+      DESTINATION "${notice_dir}/${dependency}"
+      COMPONENT ${QDMI_TARGET_NAME}_Runtime)
+  endif()
+endforeach()
+
 generate_prefixed_qdmi_headers(${QDMI_PREFIX})
 
 add_library(
@@ -46,6 +78,13 @@ set_target_properties(ibm-qdmi-core PROPERTIES CXX_VISIBILITY_PRESET hidden
                                                VISIBILITY_INLINES_HIDDEN ON)
 
 add_library(${QDMI_TARGET_NAME} SHARED)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  # Repaired runtime libraries live beside the device in native archives.
+  set_property(
+    TARGET ${QDMI_TARGET_NAME}
+    APPEND
+    PROPERTY INSTALL_RPATH "$ORIGIN")
+endif()
 add_library(ibm-qdmi-device::ibm-qdmi-device ALIAS ${QDMI_TARGET_NAME})
 target_compile_features(${QDMI_TARGET_NAME} PRIVATE cxx_std_20)
 target_compile_definitions(${QDMI_TARGET_NAME} PRIVATE IBM_QDMI_device_EXPORTS)

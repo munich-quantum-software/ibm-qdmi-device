@@ -12,6 +12,8 @@ releases may include breaking changes.
 
 ### Added
 
+- 📦 Publish tested C++ archives for Linux, macOS, and Windows ([#138])
+  ([**@marcelwa**]).
 - ✨ Expose native delays and femtosecond calibration through QDMI. The Qiskit
   target supplies timing for Executor Sampler and Estimator dynamical
   decoupling. Submit scheduled circuits with literal delays through
@@ -166,6 +168,7 @@ _This is the initial release of the IBM QDMI Device._
 
 <!-- PR links -->
 
+[#138]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/138
 [#128]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/128
 [#126]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/126
 [#125]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/125
