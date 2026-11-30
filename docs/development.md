@@ -212,3 +212,10 @@ separately; hardware execution requires an explicit request.
 Read the Docs publishes documentation previews and the documentation from
 `main`. Release workflows attest and publish distributions to PyPI through
 trusted publishing after a GitHub release. Manual CD runs only build artifacts.
+
+### Native release archives
+
+Push the signed release tag while its matching GitHub release is still a draft.
+The CD workflow attaches native C++ archives for Linux, macOS and Windows and
+checksums to the draft after testing a relocated CMake consumer on each
+platform. Verify the assets before publishing the release.

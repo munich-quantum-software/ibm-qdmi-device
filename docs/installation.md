@@ -123,3 +123,11 @@ Keep credentials out of Slurm configuration and job scripts. Slurm controls
 local access; IBM queues, quotas, and charges still apply.
 
 See [development](development.md) for wheel and source-distribution checks.
+
+## Native CMake package
+
+Download the archive for your platform and its `SHA256SUMS` file from the
+[GitHub release](https://github.com/munich-quantum-software/ibm-qdmi-device/releases).
+Verify the archive checksum and extract it. Set `CMAKE_PREFIX_PATH` to the
+extracted `ibm-qdmi-device` directory when configuring a consumer that calls
+`find_package(ibm-qdmi-device CONFIG REQUIRED)`.
