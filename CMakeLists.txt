@@ -18,7 +18,7 @@
 cmake_minimum_required(VERSION 3.28...4.5)
 project(
   ibm-qdmi-device
-  VERSION 1.1.2
+  VERSION 1.2.0
   LANGUAGES C CXX
   DESCRIPTION "IBM QDMI Device")
 
