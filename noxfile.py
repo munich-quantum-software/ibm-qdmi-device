@@ -56,49 +56,11 @@ def tests(session: nox.Session) -> None:
     mqt.nox.tests(session, install_args=["--no-editable", "--extra", "executor"])
 
 
-@nox.session(python="3.14", reuse_venv=True)
-def integration_tests(session: nox.Session) -> None:
-    """Test the C ABI and loopback transport independently of framework drivers."""
-    session.env.update(_OFFLINE_ENV)
-    mqt.nox.utils.install(session, groups=["test-metadata"], install_args=["--no-editable"])
-    mqt.nox.utils.run_pytest(session, pytest_args=["test/integration", "-m", "integration", "-n", "0"])
-
-
 @nox.session(python=PYTHON_ALL_VERSIONS, reuse_venv=True, venv_backend="uv", default=True)
 def minimums(session: nox.Session) -> None:
     """Test the minimum versions of dependencies."""
     session.env.update(_OFFLINE_ENV)
     mqt.nox.minimums(session, install_args=["--no-editable", "--extra", "executor"])
-
-
-@nox.session(python="3.14", reuse_venv=True)
-def docs(session: nox.Session) -> None:
-    """Build documentation.
-
-    Pass ``-b linkcheck`` to check links.
-    """
-    mqt.nox.utils.install(
-        session,
-        groups=["docs"],
-        install_args=["--config-settings-package", "ibm-qdmi:wheel.cmake=false"],
-    )
-    session.run(
-        "cmake",
-        "-S",
-        ".",
-        "-B",
-        "build/docs",
-        "-DBUILD_IBM_QDMI_TESTS=OFF",
-        "-DBUILD_IBM_QDMI_DOCS=ON",
-    )
-    session.run(
-        "cmake",
-        "--build",
-        "build/docs",
-        "--target",
-        "ibm-qdmi-device-docs",
-    )
-    mqt.nox.utils.run_sphinx(session, sphinx_args=["-W"])
 
 
 @nox.session(name="live-metadata", python="3.14", reuse_venv=True, default=False)
@@ -145,6 +107,44 @@ def live_metadata(session: nox.Session) -> None:
             "--show-capture=no",
         ],
     )
+
+
+@nox.session(name="integration-tests", python="3.14", reuse_venv=True)
+def integration_tests(session: nox.Session) -> None:
+    """Test the C ABI and loopback transport independently of framework drivers."""
+    session.env.update(_OFFLINE_ENV)
+    mqt.nox.utils.install(session, groups=["test-metadata"], install_args=["--no-editable"])
+    mqt.nox.utils.run_pytest(session, pytest_args=["test/integration", "-m", "integration", "-n", "0"])
+
+
+@nox.session(python="3.14", reuse_venv=True)
+def docs(session: nox.Session) -> None:
+    """Build documentation.
+
+    Pass ``-b linkcheck`` to check links.
+    """
+    mqt.nox.utils.install(
+        session,
+        groups=["docs"],
+        install_args=["--config-settings-package", "ibm-qdmi:wheel.cmake=false"],
+    )
+    session.run(
+        "cmake",
+        "-S",
+        ".",
+        "-B",
+        "build/docs",
+        "-DBUILD_IBM_QDMI_TESTS=OFF",
+        "-DBUILD_IBM_QDMI_DOCS=ON",
+    )
+    session.run(
+        "cmake",
+        "--build",
+        "build/docs",
+        "--target",
+        "ibm-qdmi-device-docs",
+    )
+    mqt.nox.utils.run_sphinx(session, sphinx_args=["-W"])
 
 
 if __name__ == "__main__":
