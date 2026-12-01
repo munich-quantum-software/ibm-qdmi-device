@@ -211,12 +211,11 @@ jobs:
           allowed-skips: >-
             ${{
               !fromJSON(needs.change-detection.outputs.run-cpp-tests)
-              && 'cpp-tests-ubuntu, cpp-tests-macos, cpp-tests-windows, cpp-sanitizers, cpp-install-tests,' || ''
-            }}
-            ${{
-              !fromJSON(needs.change-detection.outputs.run-cpp-tests)
-              && !fromJSON(needs.change-detection.outputs.run-python-tests)
-              && 'cpp-coverage,' || ''
+              && format(
+                'cpp-tests-ubuntu, cpp-tests-macos, cpp-tests-windows,{0} cpp-sanitizers, cpp-install-tests,',
+                !fromJSON(needs.change-detection.outputs.run-python-tests) && ' cpp-coverage,' || ''
+              )
+              || ''
             }}
             ${{
               !fromJSON(needs.change-detection.outputs.run-cpp-linter)
@@ -224,7 +223,7 @@ jobs:
             }}
             ${{
               !fromJSON(needs.change-detection.outputs.run-python-tests)
-              && 'python-tests,python-coverage,' || ''
+              && 'python-tests, python-coverage,' || ''
             }}
             ${{
               !fromJSON(needs.change-detection.outputs.run-python-linter)
