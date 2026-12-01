@@ -166,6 +166,8 @@ _This is the initial release of the IBM QDMI Device._
 
 <!-- PR links -->
 
+<!-- PR links (sorted by PR number in descending order) -->
+
 [#128]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/128
 [#126]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/126
 [#125]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/125
@@ -209,4 +211,4 @@ _This is the initial release of the IBM QDMI Device._
 [Keep a Changelog]: https://keepachangelog.com/en/1.1.0/
 [Common Changelog]: https://common-changelog.org/
 [Semantic Versioning]: https://semver.org/spec/v2.0.0.html
-[documentation]: https://ibm-qdmi-device.readthedocs.io/en/latest/
+[documentation]: https://ibm-qdmi-device.readthedocs.io/latest/
