@@ -134,18 +134,20 @@ def live_metadata(session: nox.Session) -> None:
             str(wheel),
             env=build_env,
         )
-    session.run(
-        "python",
-        "-m",
-        "pytest",
-        "test/python/test_live_metadata.py",
-        "--run-live",
-        "--ibm-backend",
-        selection[0],
-        "-n",
-        "0",
-        "--tb=line",
-        "--show-capture=no",
+    backend = selection[0]
+    session.posargs.clear()
+    mqt.nox.utils.run_pytest(
+        session,
+        pytest_args=[
+            "test/python/test_live_metadata.py",
+            "--run-live",
+            "--ibm-backend",
+            backend,
+            "-n",
+            "0",
+            "--tb=line",
+            "--show-capture=no",
+        ],
     )
 
 
