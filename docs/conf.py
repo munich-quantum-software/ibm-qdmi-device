@@ -97,7 +97,7 @@ html_theme_options = {
 
 intersphinx_mapping = {
     "python": ("https://docs.python.org/3", None),
-    "mqt-core": ("https://mqt.readthedocs.io/projects/core/en/stable", None),
+    "mqt-core": ("https://mqt.readthedocs.io/projects/core/stable", None),
     "qiskit": ("https://docs.quantum.ibm.com/api/qiskit", None),
     "qiskit-ibm-runtime": ("https://quantum.cloud.ibm.com/docs/api/qiskit-ibm-runtime", None),
     "pennylane": ("https://docs.pennylane.ai/en/stable", None),

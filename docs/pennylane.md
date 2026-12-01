@@ -56,5 +56,5 @@ fractional RZZ bounds.
 The adapter runs finite-shot QNodes and forwards custom job settings through
 `job_parameters`. See the [native API](api.md) for submission limits and the
 execution-time cap, and the
-[MQT Core PennyLane guide](https://mqt.readthedocs.io/projects/core/en/latest/qdmi/pennylane_device.html)
+[MQT Core PennyLane guide](https://mqt.readthedocs.io/projects/core/latest/qdmi/pennylane_device.html)
 for measurements, differentiation, batches, failures, and local simulation.

@@ -21,11 +21,11 @@ wheel builds. Dependency installation requires network access.
 cmake --preset release
 cmake --build --preset release
 ctest --preset release
-uvx nox -s integration_tests
+uvx nox -s integration-tests
 cmake -P test/install.cmake
 ```
 
-GoogleTest exercises C++ components and the C API. The `integration_tests`
+GoogleTest exercises C++ components and the C API. The `integration-tests`
 session checks the installed C ABI and HTTP transport against a loopback server.
 It runs separately from framework tests because it owns device initialization
 and finalization. `test/install.cmake` checks installation, relocation, and a
@@ -39,7 +39,7 @@ tests:
 cmake --preset coverage
 cmake --build --preset coverage
 ctest --preset coverage
-uvx nox -s integration_tests -- --native-library="$PWD/build/coverage/src/libibm-qdmi-device.so"
+uvx nox -s integration-tests -- --native-library="$PWD/build/coverage/src/libibm-qdmi-device.so"
 uvx nox -s tests-3.14 -- --cov --cov-report=xml:coverage.xml
 ```
 

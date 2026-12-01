@@ -22,6 +22,9 @@ requires = [ "scikit-build-core>=1.1" ]
 
 [project]
 name = "ibm-qdmi"
+version = "1.2.0.dev0"
+import-names = [ "ibm.qdmi" ]
+import-namespaces = [ "ibm" ]
 description = "IBM quantum execution through QDMI, Qiskit, and PennyLane"
 readme = "README.md"
 license = "Apache-2.0 WITH LLVM-exception"
@@ -47,7 +50,6 @@ classifiers = [
   "Topic :: Scientific/Engineering :: Quantum Computing",
   "Typing :: Typed",
 ]
-dynamic = [ "import-names", "import-namespaces", "version" ]
 
 [[project.authors]]
 name = "Marcel Walter"
@@ -66,7 +68,7 @@ pennylane = [
 qiskit = [ "mqt-core[qiskit]>=4.2.2.dev84", "qiskit>=2.5" ]
 
 [project.urls]
-Documentation = "https://ibm-qdmi-device.readthedocs.io/en/latest/"
+Documentation = "https://ibm-qdmi-device.readthedocs.io/latest/"
 Homepage = "https://github.com/munich-quantum-software/ibm-qdmi-device"
 Issues = "https://github.com/munich-quantum-software/ibm-qdmi-device/issues"
 
@@ -86,13 +88,13 @@ ibm = "ibm.qdmi"
 dev = [
   { include-group = "build" },
   { include-group = "test" },
-  "nox>=2026.8.10",
+  "mqt-nox~=1.0.2",
+  "nox>=2026.10.20",
   "qiskit-ibm-runtime>=0.50,<0.53",
 ]
 test = [
   { include-group = "test-metadata" },
   "mqt-core[pennylane,qiskit]>=4.2.2.dev84",
-  "pytest-sugar>=1.1.1",
   "qiskit[qasm3-import]>=2.5",
 ]
 docs = [
@@ -309,8 +311,6 @@ strict = true
 testpaths = [ "test/python", "test/integration" ]
 
 
-[tool.coverage]
-
 [tool.coverage.run]
 source = [ "ibm.qdmi" ]
 parallel = true
@@ -323,18 +323,14 @@ core = "sysmon"
 source = [ "python/ibm/qdmi", "*/site-packages/ibm/qdmi" ]
 
 [tool.coverage.report]
+precision = 1
 exclude_also = [
   "@overload",                 # Overloads are only for static typing
   '\.\.\.',
   "def __dir__()",             # Ignore __dir__ method that exists mainly for better IDE support
   "if TYPE_CHECKING:",
   "raise AssertionError",
-  "raise NotImplementedError"
+  "raise NotImplementedError",
 ]
-
-
-[[tool.dynamic-metadata]]
-provider = "scikit_build_core.metadata.regex"
-field = "version"
-input = "CMakeLists.txt"
-regex = 'project\(\s*ibm-qdmi-device\s+VERSION\s+(?P<value>\d+\.\d+\.\d+)\s'
+skip_empty = true
+show_missing = true

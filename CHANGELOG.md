@@ -21,6 +21,8 @@ releases may include breaking changes.
 
 ### Changed
 
+- ⬆️ Update [munich-quantum-toolkit/workflows] to `v3.0.0` ([#139])
+  ([**@denialhaag**])
 - ⬆️ Support Qiskit IBM Runtime 0.50, 0.51, and 0.52 with the `executor` and
   `mock` extras. Local execution validates bound circuits against the selected
   device and reports unsupported Executor options. ([#126]) ([**@burgholzer**])
@@ -164,8 +166,9 @@ _This is the initial release of the IBM QDMI Device._
 - 🎉 Initial release. See the [documentation] for features and usage.
   ([**@marcelwa**])
 
-<!-- PR links -->
+<!-- PR links (sorted by PR number in descending order) -->
 
+[#139]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/139
 [#128]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/128
 [#126]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/126
 [#125]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/125
@@ -209,4 +212,5 @@ _This is the initial release of the IBM QDMI Device._
 [Keep a Changelog]: https://keepachangelog.com/en/1.1.0/
 [Common Changelog]: https://common-changelog.org/
 [Semantic Versioning]: https://semver.org/spec/v2.0.0.html
-[documentation]: https://ibm-qdmi-device.readthedocs.io/en/latest/
+[munich-quantum-toolkit/workflows]: https://github.com/munich-quantum-toolkit/workflows
+[documentation]: https://ibm-qdmi-device.readthedocs.io/latest/
