@@ -164,8 +164,6 @@ _This is the initial release of the IBM QDMI Device._
 - 🎉 Initial release. See the [documentation] for features and usage.
   ([**@marcelwa**])
 
-<!-- PR links -->
-
 <!-- PR links (sorted by PR number in descending order) -->
 
 [#128]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/128
