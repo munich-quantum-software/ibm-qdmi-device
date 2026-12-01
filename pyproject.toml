@@ -23,6 +23,8 @@ requires = [ "scikit-build-core>=1.1" ]
 [project]
 name = "ibm-qdmi"
 version = "1.1.2.dev0"
+import-names = [ "ibm.qdmi" ]
+import-namespaces = [ "ibm" ]
 description = "IBM quantum execution through QDMI, Qiskit, and PennyLane"
 readme = "README.md"
 license = "Apache-2.0 WITH LLVM-exception"
@@ -48,7 +50,6 @@ classifiers = [
   "Topic :: Scientific/Engineering :: Quantum Computing",
   "Typing :: Typed",
 ]
-dynamic = [ "import-names", "import-namespaces" ]
 
 [[project.authors]]
 name = "Marcel Walter"
