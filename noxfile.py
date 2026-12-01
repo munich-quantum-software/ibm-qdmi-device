@@ -17,7 +17,10 @@
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
 # /// script
-# dependencies = ["nox"]
+# dependencies = [
+#   "nox>=2026.10.20",
+#   "mqt-nox~=1.0.2",
+# ]
 # ///
 
 """Nox sessions."""
@@ -25,19 +28,15 @@
 from __future__ import annotations
 
 import argparse
-import contextlib
 import os
-import shutil
 import tempfile
 from pathlib import Path
-from typing import TYPE_CHECKING
 
+import mqt.nox
+import mqt.nox.utils
 import nox
 
-if TYPE_CHECKING:
-    from collections.abc import Generator, Sequence
-
-nox.needs_version = ">=2026.8.10"
+nox.needs_version = ">=2026.10.20"
 nox.options.default_venv_backend = "uv"
 
 
@@ -46,81 +45,35 @@ PYTHON_ALL_VERSIONS = ["3.11", "3.12", "3.13", "3.14", "3.15"]
 if os.environ.get("CI", None):
     nox.options.error_on_missing_interpreters = True
 
-
-@contextlib.contextmanager
-def preserve_lockfile() -> Generator[None, None, None]:
-    """Preserve the lockfile by moving it to a temporary directory."""
-    with tempfile.TemporaryDirectory() as temp_dir_name:
-        shutil.move("uv.lock", f"{temp_dir_name}/uv.lock")
-        try:
-            yield
-        finally:
-            shutil.move(f"{temp_dir_name}/uv.lock", "uv.lock")
+_OFFLINE_ENV = {"IBM_QUANTUM_API_KEY": "", "IBM_QUANTUM_INSTANCE_CRN": ""}
 
 
 @nox.session(reuse_venv=True, default=True)
 def lint(session: nox.Session) -> None:
     """Run the linter."""
-    if shutil.which("prek") is None:
-        session.install("prek")
-
-    session.run("prek", "run", "--all-files", *session.posargs, external=True)
-
-
-def _run_tests(
-    session: nox.Session,
-    *,
-    group: str = "test",
-    install_args: Sequence[str] = (),
-    pytest_run_args: Sequence[str] = (),
-) -> None:
-    env = {
-        "UV_PROJECT_ENVIRONMENT": session.virtualenv.location,
-        "IBM_QUANTUM_API_KEY": "",
-        "IBM_QUANTUM_INSTANCE_CRN": "",
-    }
-    run_args = [
-        "uv",
-        "run",
-        "--no-editable",
-        "--no-dev",
-        "--group",
-        group,
-        *install_args,
-    ]
-    session.run(
-        *run_args,
-        "pytest",
-        *pytest_run_args,
-        *session.posargs,
-        "--cov-config=pyproject.toml",
-        env=env,
-    )
+    mqt.nox.lint(session)
 
 
 @nox.session(python=PYTHON_ALL_VERSIONS, reuse_venv=True, default=True)
 def tests(session: nox.Session) -> None:
     """Run the test suite."""
-    _run_tests(session, install_args=("--extra", "executor"))
+    session.env.update(_OFFLINE_ENV)
+    mqt.nox.tests(session, install_args=["--no-editable", "--extra", "executor"])
 
 
 @nox.session(python="3.14", reuse_venv=True)
 def integration_tests(session: nox.Session) -> None:
     """Test the C ABI and loopback transport independently of framework drivers."""
-    _run_tests(session, group="test-metadata", pytest_run_args=("test/integration", "-m", "integration", "-n", "0"))
+    session.env.update(_OFFLINE_ENV)
+    mqt.nox.utils.install(session, groups=["test-metadata"], install_args=["--no-editable"])
+    mqt.nox.utils.run_pytest(session, pytest_args=["test/integration", "-m", "integration", "-n", "0"])
 
 
 @nox.session(python=PYTHON_ALL_VERSIONS, reuse_venv=True, venv_backend="uv", default=True)
 def minimums(session: nox.Session) -> None:
     """Test the minimum versions of dependencies."""
-    with preserve_lockfile():
-        _run_tests(
-            session,
-            install_args=["--extra", "executor", "--resolution=lowest-direct"],
-            pytest_run_args=["-Wdefault"],
-        )
-        env = {"UV_PROJECT_ENVIRONMENT": session.virtualenv.location}
-        session.run("uv", "tree", "--frozen", env=env)
+    session.env.update(_OFFLINE_ENV)
+    mqt.nox.minimums(session, install_args=["--no-editable", "--extra", "executor"])
 
 
 @nox.session(python="3.14", reuse_venv=True)
