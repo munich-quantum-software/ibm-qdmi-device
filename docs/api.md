@@ -18,7 +18,7 @@ lifecycle, sessions, metadata queries, and jobs. Supported program formats are
 OpenQASM 3, QPY, and the [Executor extension](api.md#executor-extension).
 Child-device enumeration is unsupported.
 
-The {doc}`C/C++ API reference <native_api>` covers the device interface. The
+The {doc}`C/C++ API reference <c-cpp-api>` covers the device interface. The
 [QDMI reference](https://munich-quantum-software-stack.github.io/QDMI/v1.4.0/)
 covers the client interface and shared types.
 

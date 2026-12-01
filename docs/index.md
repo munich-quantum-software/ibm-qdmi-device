@@ -58,7 +58,7 @@ security
 :maxdepth: 1
 :caption: API reference
 
-C/C++ API reference <native_api>
+C/C++ API reference <c-cpp-api>
 Python API reference <python-api/ibm/qdmi/index>
 ```
 
