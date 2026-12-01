@@ -22,6 +22,7 @@ requires = [ "scikit-build-core>=1.1" ]
 
 [project]
 name = "ibm-qdmi"
+version = "1.1.2.dev0"
 description = "IBM quantum execution through QDMI, Qiskit, and PennyLane"
 readme = "README.md"
 license = "Apache-2.0 WITH LLVM-exception"
@@ -47,7 +48,7 @@ classifiers = [
   "Topic :: Scientific/Engineering :: Quantum Computing",
   "Typing :: Typed",
 ]
-dynamic = [ "import-names", "import-namespaces", "version" ]
+dynamic = [ "import-names", "import-namespaces" ]
 
 [[project.authors]]
 name = "Marcel Walter"
@@ -66,7 +67,7 @@ pennylane = [
 qiskit = [ "mqt-core[qiskit]>=4.2.2.dev84", "qiskit>=2.5" ]
 
 [project.urls]
-Documentation = "https://ibm-qdmi-device.readthedocs.io/en/latest/"
+Documentation = "https://ibm-qdmi-device.readthedocs.io/latest/"
 Homepage = "https://github.com/munich-quantum-software/ibm-qdmi-device"
 Issues = "https://github.com/munich-quantum-software/ibm-qdmi-device/issues"
 
@@ -331,10 +332,3 @@ exclude_also = [
   "raise AssertionError",
   "raise NotImplementedError"
 ]
-
-
-[[tool.dynamic-metadata]]
-provider = "scikit_build_core.metadata.regex"
-field = "version"
-input = "CMakeLists.txt"
-regex = 'project\(\s*ibm-qdmi-device\s+VERSION\s+(?P<value>\d+\.\d+\.\d+)\s'
