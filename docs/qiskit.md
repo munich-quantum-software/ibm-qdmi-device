@@ -2,7 +2,7 @@
 
 {py:class}`~ibm.qdmi.qiskit.IBMBackend` adapts the installed native device
 through MQT Core's `QDMIBackend` and `QDMIJob`. See the
-[MQT Core Qiskit guide](https://mqt.readthedocs.io/projects/core/en/latest/qdmi/qdmi_backend.html)
+[MQT Core Qiskit guide](https://mqt.readthedocs.io/projects/core/latest/qdmi/qdmi_backend.html)
 for parameter binding, batches, primitives, and result handling. Install the IBM
 extra:
 
@@ -76,7 +76,7 @@ include that address in `no_proxy` if an HTTP proxy is configured.
 ## Compile and execute
 
 Follow MQT Core's
-[compile-and-run guide](https://mqt.readthedocs.io/projects/core/en/latest/qdmi/qdmi_backend.html)
+[compile-and-run guide](https://mqt.readthedocs.io/projects/core/latest/qdmi/qdmi_backend.html)
 with the selected IBM backend:
 
 ```python
