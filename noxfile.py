@@ -27,7 +27,6 @@
 
 from __future__ import annotations
 
-import argparse
 import os
 import tempfile
 from pathlib import Path
@@ -82,20 +81,10 @@ def docs(session: nox.Session) -> None:
 
     Pass ``-b linkcheck`` to check links.
     """
-    parser = argparse.ArgumentParser()
-    parser.add_argument("-b", dest="builder", default="html", help="Build target (default: html)")
-    args, posargs = parser.parse_known_args(session.posargs)
-
-    session.run(
-        "uv",
-        "sync",
-        "--locked",
-        "--no-dev",
-        "--group",
-        "docs",
-        "--config-settings-package",
-        "ibm-qdmi:wheel.cmake=false",
-        env={"UV_PROJECT_ENVIRONMENT": session.virtualenv.location},
+    mqt.nox.utils.install(
+        session,
+        groups=["docs"],
+        install_args=["--config-settings-package", "ibm-qdmi:wheel.cmake=false"],
     )
     session.run(
         "cmake",
@@ -113,15 +102,7 @@ def docs(session: nox.Session) -> None:
         "--target",
         "ibm-qdmi-device-docs",
     )
-    session.run(
-        "sphinx-build",
-        "-T",
-        "-W",
-        f"-b={args.builder}",
-        "docs",
-        f"docs/_build/{args.builder}",
-        *posargs,
-    )
+    mqt.nox.utils.run_sphinx(session, sphinx_args=["-W"])
 
 
 @nox.session(name="live-metadata", python="3.14", reuse_venv=True, default=False)
