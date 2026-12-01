@@ -119,32 +119,8 @@ def integration_tests(session: nox.Session) -> None:
 
 @nox.session(python="3.14", reuse_venv=True)
 def docs(session: nox.Session) -> None:
-    """Build documentation.
-
-    Pass ``-b linkcheck`` to check links.
-    """
-    mqt.nox.utils.install(
-        session,
-        groups=["docs"],
-        install_args=["--config-settings-package", "ibm-qdmi:wheel.cmake=false"],
-    )
-    session.run(
-        "cmake",
-        "-S",
-        ".",
-        "-B",
-        "build/docs",
-        "-DBUILD_IBM_QDMI_TESTS=OFF",
-        "-DBUILD_IBM_QDMI_DOCS=ON",
-    )
-    session.run(
-        "cmake",
-        "--build",
-        "build/docs",
-        "--target",
-        "ibm-qdmi-device-docs",
-    )
-    mqt.nox.utils.run_sphinx(session, sphinx_args=["-W"])
+    """Build the documentation."""
+    mqt.nox.docs(session, install_args=["--all-extras"], sphinx_args=["-E", "-W"])
 
 
 if __name__ == "__main__":

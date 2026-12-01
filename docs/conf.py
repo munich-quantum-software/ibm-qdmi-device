@@ -15,45 +15,84 @@
 #
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
-"""Sphinx configuration file."""
+"""Sphinx configuration."""
 
 from __future__ import annotations
 
-from importlib import metadata
+import subprocess
+from importlib.metadata import version as package_version
+from pathlib import Path
+from typing import TYPE_CHECKING
 
-try:
-    version = metadata.version("ibm-qdmi")
-except ModuleNotFoundError:
-    msg = "ibm-qdmi must be installed to build the documentation"
-    raise ModuleNotFoundError(msg) from None
-
-release = version.split("+")[0]
+if TYPE_CHECKING:
+    from sphinx.application import Sphinx
+    from sphinx.config import Config
 
 project = "IBM QDMI Device"
 author = "Munich Quantum Software Company GmbH"
-copyright = "2025 - 2026 Munich Quantum Software Company GmbH"  # ruff: ignore[builtin-variable-shadowing]
+project_copyright = "2025 - 2026 Munich Quantum Software Company GmbH"
+repository = "https://github.com/munich-quantum-software/ibm-qdmi-device/"
+version = package_version("ibm-qdmi")
+release = version.split("+", maxsplit=1)[0]
 language = "en"
-master_doc = "index"
 nitpicky = True
 
 extensions = [
     "autoapi.extension",
-    "myst_parser",
+    "myst_nb",
     "sphinx_copybutton",
     "sphinx_design",
     "sphinx.ext.intersphinx",
     "sphinx.ext.napoleon",
 ]
 
+source_suffix = [".rst", ".md"]
+exclude_patterns = [
+    "_build",
+    "_static/README.md",
+    "**.ipynb_checkpoints",
+    "**.jupyter_cache",
+    "**.jupyter_execute",
+    "Thumbs.db",
+    ".DS_Store",
+]
+
+myst_enable_extensions = [
+    "amsmath",
+    "colon_fence",
+    "deflist",
+    "dollarmath",
+    "substitution",
+]
+myst_heading_anchors = 3
+myst_substitutions = {"version": version}
+
+nb_execution_mode = "force"
+nb_execution_raise_on_error = True
+nb_execution_show_tb = True
+nb_execution_timeout = 360
+
 autoapi_dirs = ["../python/ibm"]
 autoapi_root = "python-api"
 autoapi_python_use_implicit_namespaces = True
 autoapi_add_toctree_entry = False
-autoapi_keep_files = False
-autoapi_ignore = ["*/__main__.py"]
-autoapi_options = ["members", "imported-members", "undoc-members", "show-inheritance", "show-module-summary"]
+autoapi_ignore = ["*/__main__.py", "*/_version.py"]
+autoapi_options = ["members", "imported-members", "show-inheritance", "show-module-summary", "undoc-members"]
 
-# MQT Core uses this type alias in signatures but does not publish it in its inventory.
+add_module_names = False
+toc_object_entries_show_parents = "hide"
+python_use_unqualified_type_names = True
+napoleon_numpy_docstring = False
+
+intersphinx_mapping = {
+    "python": ("https://docs.python.org/3", None),
+    "mqt-core": ("https://mqt.readthedocs.io/projects/core/stable", None),
+    "qiskit": ("https://quantum.cloud.ibm.com/docs/api/qiskit", None),
+    "qiskit-ibm-runtime": ("https://quantum.cloud.ibm.com/docs/api/qiskit-ibm-runtime", None),
+    "pennylane": ("https://docs.pennylane.ai/en/stable", None),
+}
+
+# The upstream inventories omit these aliases or use a different Sphinx role.
 nitpick_ignore = [
     ("py:class", "mqt.core.plugins.qiskit.backend.ParametersType"),
     # IBM indexes these as py:pydantic_model, which cannot resolve a class role.
@@ -67,59 +106,33 @@ nitpick_ignore = [
     ("py:class", "qiskit.primitives.containers.sampler_pub.SamplerPubLike"),
 ]
 
-source_suffix = [".rst", ".md"]
-exclude_patterns = [
-    "_build",
-    "_static/README.md",
-    "Thumbs.db",
-    ".DS_Store",
-]
-
 html_theme = "furo"
-html_static_path = ["_static"]
-html_extra_path = ["_build/doxygen"]
+html_static_path = ["_static"] if Path(__file__).with_name("_static").is_dir() else []
+html_extra_path = ["../build/docs-api/doxygen"]
 html_theme_options = {
-    "light_logo": "logo-mqsc-light.svg",
-    "dark_logo": "logo-mqsc-dark.svg",
-    "source_repository": "https://github.com/munich-quantum-software/ibm-qdmi-device/",
+    "source_repository": repository,
     "source_branch": "main",
     "source_directory": "docs/",
     "navigation_with_keys": True,
-    "footer_icons": [
-        {
-            "name": "GitHub",
-            "url": "https://github.com/munich-quantum-software/ibm-qdmi-device/",
-            "html": "GitHub",
-            "class": "",
-        },
-    ],
+    "light_logo": "logo-mqsc-light.svg",
+    "dark_logo": "logo-mqsc-dark.svg",
 }
-
-intersphinx_mapping = {
-    "python": ("https://docs.python.org/3", None),
-    "mqt-core": ("https://mqt.readthedocs.io/projects/core/stable", None),
-    "qiskit": ("https://docs.quantum.ibm.com/api/qiskit", None),
-    "qiskit-ibm-runtime": ("https://quantum.cloud.ibm.com/docs/api/qiskit-ibm-runtime", None),
-    "pennylane": ("https://docs.pennylane.ai/en/stable", None),
-}
-
-myst_enable_extensions = [
-    "amsmath",
-    "colon_fence",
-    "deflist",
-    "dollarmath",
-    "substitution",
-]
-myst_heading_anchors = 3
-myst_substitutions = {"version": version}
-
-modindex_common_prefix = ["ibm.qdmi."]
-add_module_names = False
-toc_object_entries_show_parents = "hide"
-python_use_unqualified_type_names = True
-napoleon_google_docstring = True
-napoleon_numpy_docstring = False
 
 copybutton_prompt_text = r"(?:\(\.?venv\) )?(?:\[.*\] )?\$ "
 copybutton_prompt_is_regexp = True
 copybutton_line_continuation_character = "\\"
+
+
+def build_native_api(_app: Sphinx, _config: Config) -> None:
+    """Generate the Doxygen HTML copied into the Sphinx site."""
+    root = Path(__file__).resolve().parents[1]
+    build = root / "build" / "docs-api"
+    configure = ["-S", str(root), "-B", str(build), "-DBUILD_QDMI_DEVICE_DOCS=ON"]
+    generate = ["--build", str(build), "--target", "qdmi-device-docs"]
+    for args in (configure, generate):
+        subprocess.run(["cmake", *args], check=True)  # ruff: ignore[subprocess-without-shell-equals-true, start-process-with-partial-path]
+
+
+def setup(app: Sphinx) -> None:
+    """Build the native API before Sphinx copies the generated files."""
+    app.connect("config-inited", build_native_api)

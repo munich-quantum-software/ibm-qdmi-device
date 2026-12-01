@@ -1,3 +1,11 @@
+---
+file_format: mystnb
+kernelspec:
+  name: python3
+language_info:
+  name: python
+---
+
 # Qiskit integration
 
 {py:class}`~ibm.qdmi.qiskit.IBMBackend` adapts the installed native device
@@ -19,8 +27,12 @@ access.
 Supply `IBM_QUANTUM_API_KEY` and `IBM_QUANTUM_INSTANCE_CRN` through the process
 environment or a secret manager. Keep their values out of source code.
 
-```python
+```{code-cell} ipython3
 from ibm.qdmi.qiskit import IBMBackend
+```
+
+```{code-cell} ipython3
+:tags: [skip-execution]
 
 backend = IBMBackend("ibm.berlin")
 # Alternatively: IBMBackend("ibm.aachen")
@@ -44,7 +56,7 @@ For local development, install the optional mock support:
 uv pip install 'ibm-qdmi[mock]'
 ```
 
-```python
+```{code-cell} ipython3
 backend = IBMBackend(backend_name="fake_manila")
 ```
 
@@ -79,14 +91,14 @@ Follow MQT Core's
 [compile-and-run guide](https://mqt.readthedocs.io/projects/core/latest/qdmi/qdmi_backend.html)
 with the selected IBM backend:
 
-```python
+```{code-cell} ipython3
 from qiskit import QuantumCircuit
 
-circuit = QuantumCircuit(2, 2, name="bell", metadata={"experiment": "example"})
-circuit.h(0)
-circuit.cx(0, 1)
-circuit.measure([0, 1], [0, 1])
-compiled = backend.compile(circuit)
+bell = QuantumCircuit(2, 2, name="bell", metadata={"experiment": "example"})
+bell.h(0)
+bell.cx(0, 1)
+bell.measure([0, 1], [0, 1])
+compiled = backend.compile(bell)
 job = backend.run(compiled, shots=128, memory=True)
 result = job.result()
 counts = result.get_counts()
@@ -109,7 +121,7 @@ converts numeric SI durations to backend ticks during transpilation. Until an
 MQT Core release includes delay serialization, install the pinned revision from
 the IBM QDMI device checkout with `uv sync --locked --no-dev --extra qiskit`.
 
-```python
+```{code-cell} ipython3
 from qiskit import QuantumCircuit, transpile
 
 circuit = QuantumCircuit(1, 1)
@@ -125,7 +137,7 @@ Backends advertising `if_else` support conditional execution through QPY and
 OpenQASM 3. Conditions compare one classical bit or a register of at most 32
 bits with an integer. Both branches preserve physical qubit mappings:
 
-```python
+```{code-cell} ipython3
 circuit = QuantumCircuit(2, 2)
 circuit.h(0)
 circuit.measure(0, 0)
@@ -168,15 +180,17 @@ encoder and decoder. Pass IBM's
 [ExecutorOptions](https://quantum.cloud.ibm.com/docs/api/qiskit-ibm-runtime/options-models-executor-options)
 to `backend.executor(options=...)` to configure supported execution options.
 
-```python
+```{code-cell} ipython3
+from mqt.core.mlir import OutputFormat, compile_program
 from qiskit_ibm_runtime import QuantumProgram
 
+executor_circuit = compile_program(bell, target=backend.device, output=OutputFormat.QISKIT)
 program = QuantumProgram(shots=128)
-program.append_circuit_item(compiled)
+program.append_circuit_item(executor_circuit)
 executor = backend.executor()
 job = executor.run(program)
 result = job.result(timeout=300)
-samples = result[0][compiled.cregs[0].name]
+samples = result[0][executor_circuit.cregs[0].name]
 ```
 
 Prepare circuits for the selected backend before adding circuit or Samplomatic
@@ -209,7 +223,7 @@ This example samples a Bell circuit and estimates its `ZZ` expectation value.
 Add measurements for the Sampler. For the Estimator, apply the compiled
 circuit's layout to the observable so it acts on the right physical qubits.
 
-```python
+```{code-cell} ipython3
 from mqt.core.mlir import OutputFormat, compile_program
 from qiskit import QuantumCircuit
 from qiskit.quantum_info import SparsePauliOp

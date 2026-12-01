@@ -20,23 +20,7 @@ include(GNUInstallDirs)
 
 if(NOT USE_INSTALLED_IBM_QDMI_DEVICE)
   set(ENABLE_COVERAGE ${IBM_QDMI_ENABLE_COVERAGE})
-  set(QDMI_MINIMUM_VERSION
-      1.4.0
-      CACHE STRING "Minimum QDMI version")
-  # Use QDMI develop for the exported CMake target version.
-  set(QDMI_REV
-      "d336c4ca6e972201f49b834da7d57dcb550f59f7"
-      CACHE STRING "QDMI identifier (tag, branch or commit hash)")
-  set(QDMI_REPO_OWNER
-      "Munich-Quantum-Software-Stack"
-      CACHE STRING "QDMI repository owner (change when using a fork)")
-  set(INSTALL_QDMI
-      OFF
-      CACHE BOOL "Install the upstream QDMI package")
-  FetchContent_Declare(
-    qdmi
-    GIT_REPOSITORY https://github.com/${QDMI_REPO_OWNER}/qdmi.git
-    GIT_TAG ${QDMI_REV})
+  include("${CMAKE_CURRENT_LIST_DIR}/QDMI.cmake")
   FetchContent_MakeAvailable(qdmi)
 
   # renovate: datasource=github-releases depName=nlohmann/json

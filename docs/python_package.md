@@ -1,3 +1,11 @@
+---
+file_format: mystnb
+kernelspec:
+  name: python3
+language_info:
+  name: python
+---
+
 # Python package
 
 The `ibm-qdmi` distribution provides the `ibm.qdmi` namespace and bundles the
@@ -22,7 +30,7 @@ The package also exports {py:data}`~ibm.qdmi.IBM_QDMI_DEVICE_ID`,
 {doc}`Python API <python-api/ibm/qdmi/index>` documents these exports and the
 optional framework adapters.
 
-```python
+```{code-cell} ipython3
 from ibm.qdmi import IBM_QDMI_CATALOG_PATH, IBM_QDMI_LIBRARY_PATH
 
 print(IBM_QDMI_LIBRARY_PATH)

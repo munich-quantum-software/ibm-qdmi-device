@@ -1,3 +1,11 @@
+---
+file_format: mystnb
+kernelspec:
+  name: python3
+language_info:
+  name: python
+---
+
 <!-- rumdl-disable MD041 -->
 (api-status)=
 
@@ -10,8 +18,14 @@ lifecycle, sessions, metadata queries, and jobs. Supported program formats are
 OpenQASM 3, QPY, and the [Executor extension](api.md#executor-extension).
 Child-device enumeration is unsupported.
 
-The [generated QDMI declaration reference](native_api.md) describes the
-implemented device functions, types, and IBM-specific constants.
+The {doc}`C/C++ API reference <native_api>` covers the device interface. The
+[QDMI reference](https://munich-quantum-software-stack.github.io/QDMI/v1.4.0/)
+covers the client interface and shared types.
+
+<!-- rumdl-disable MD033 -->
+- <a href="cpp/include_2ibm-qdmi-device_2constants_8h.html">IBM constants</a>
+- <a href="cpp/diagnostics_8h.html">Diagnostics</a>
+<!-- rumdl-enable MD033 -->
 
 ## Session configuration
 
@@ -238,7 +252,9 @@ validate instructions and the remaining file contents.
 The device handles compression and base64 encoding. Retrieval restores the raw
 QPY bytes; `job_get_program` reports their exact size. For an open `device`:
 
-```python
+```{code-cell} ipython3
+:tags: [skip-execution]
+
 from pathlib import Path
 from mqt.core.qdmi import ProgramFormat
 
@@ -329,7 +345,9 @@ method. This example assumes an authenticated IBM `device` and a native, bound
 OpenQASM 3 `program`. Submission creates a paid job and requires an authorized
 backend and budget:
 
-```python
+```{code-cell} ipython3
+:tags: [skip-execution]
+
 import json
 
 from mqt.core.qdmi import ProgramFormat

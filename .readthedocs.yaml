@@ -11,21 +11,15 @@ build:
   os: ubuntu-26.04
   apt_packages:
     - doxygen
+    - libcurl4-openssl-dev
     - libssl-dev
+    - zlib1g-dev
   tools:
     python: "3.14"
   jobs:
     install:
-      - >-
-        uv sync --locked --no-dev --group docs
-        --config-settings-package ibm-qdmi:wheel.cmake=false
-    pre_build:
-      - >-
-        cmake -S . -B build/docs
-        -DBUILD_IBM_QDMI_TESTS=OFF -DBUILD_IBM_QDMI_DOCS=ON
-      - cmake --build build/docs --target ibm-qdmi-device-docs
+      - uv sync --locked --no-dev --group docs --all-extras
 
-# Let Read the Docs provision uv for the custom install command above.
 python:
   install:
     - method: uv
