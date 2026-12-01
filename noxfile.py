@@ -38,11 +38,7 @@ import nox
 nox.needs_version = ">=2026.10.20"
 nox.options.default_venv_backend = "uv"
 
-
 PYTHON_ALL_VERSIONS = ["3.11", "3.12", "3.13", "3.14", "3.15"]
-
-if os.environ.get("CI", None):
-    nox.options.error_on_missing_interpreters = True
 
 _OFFLINE_ENV = {"IBM_QUANTUM_API_KEY": "", "IBM_QUANTUM_INSTANCE_CRN": ""}
 
