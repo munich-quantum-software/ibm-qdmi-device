@@ -16,16 +16,15 @@
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
 include(FetchContent)
-include(GNUInstallDirs)
 
 if(NOT USE_INSTALLED_IBM_QDMI_DEVICE)
   set(ENABLE_COVERAGE ${IBM_QDMI_ENABLE_COVERAGE})
   set(QDMI_MINIMUM_VERSION
       1.4.0
       CACHE STRING "Minimum QDMI version")
-  # Use QDMI develop for the exported CMake target version.
+  # QDMI source revision.
   set(QDMI_REV
-      "d336c4ca6e972201f49b834da7d57dcb550f59f7"
+      "a980004460f8dc2cbadc4c745333ecf45ac99cc2"
       CACHE STRING "QDMI identifier (tag, branch or commit hash)")
   set(QDMI_REPO_OWNER
       "Munich-Quantum-Software-Stack"

@@ -22,6 +22,7 @@
 
 #include <chrono>
 #include <deque>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -33,6 +34,7 @@ public:
   ~HttpStub();
   HttpStub(const HttpStub&) = delete;
   HttpStub& operator=(const HttpStub&) = delete;
+  void serveGet(std::string url, std::string body);
   void queue(std::string path, Response response, bool post = false);
   [[nodiscard]] const std::vector<Request>& requests() const;
   [[nodiscard]] std::chrono::steady_clock::time_point now() const;
@@ -45,6 +47,7 @@ private:
   };
   internal::Hooks previous;
   std::deque<Expected> pending;
+  std::map<std::string, std::string> getResponses;
   std::vector<Request> recorded;
   std::chrono::steady_clock::time_point time = std::chrono::steady_clock::now();
 };

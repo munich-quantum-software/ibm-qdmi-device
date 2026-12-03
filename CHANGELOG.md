@@ -21,6 +21,8 @@ releases may include breaking changes.
 
 ### Changed
 
+- 🧪 Run shared QDMI device conformance tests with the offline fixture ([#84])
+  ([**@marcelwa**], [**@burgholzer**])
 - ⬆️ Update [munich-quantum-toolkit/workflows] to `v3.0.0` ([#139])
   ([**@denialhaag**])
 - ⬆️ Support Qiskit IBM Runtime 0.50, 0.51, and 0.52 with the `executor` and
@@ -181,6 +183,7 @@ _This is the initial release of the IBM QDMI Device._
 [#98]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/98
 [#94]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/94
 [#92]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/92
+[#84]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/84
 [#82]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/82
 [#80]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/80
 [#72]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/72

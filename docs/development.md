@@ -25,6 +25,9 @@ uvx nox -s integration-tests
 cmake -P test/install.cmake
 ```
 
+The shared QDMI device conformance suite uses the offline fixture and runs with
+`ctest --preset release -R DeviceConformance`.
+
 GoogleTest exercises C++ components and the C API. The `integration-tests`
 session checks the installed C ABI and HTTP transport against a loopback server.
 It runs separately from framework tests because it owns device initialization
