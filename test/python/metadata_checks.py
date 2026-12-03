@@ -120,6 +120,11 @@ def duration(query: Query) -> None:
         require(ctypes.c_uint64.from_buffer_copy(raw).value >= 0, "duration range")
 
 
+def check_qdmi_version(version: str) -> None:
+    """Require the QDMI 1.4 interface used by the ctypes property selectors."""
+    require(re.fullmatch(r"1\.4\.(?:0|[1-9][0-9]*)", version), "QDMI version")
+
+
 def validate_backend(api: Native, backend: str, expected_qubits: int, parameters: Mapping[int, str]) -> None:
     """Validate one snapshot and current status, freeing the session on failure.
 
@@ -131,8 +136,7 @@ def validate_backend(api: Native, backend: str, expected_qubits: int, parameters
         device = partial(api.device, session)
         require(text(partial(device, 0), "backend name") == backend, "backend identity")
         require(number(partial(device, 4), "qubit count") == expected_qubits, "qubit count")
-        # The ctypes property selectors below follow the QDMI 1.4 interface.
-        require(re.fullmatch(r"1\.4\.(?:0|[1-9][0-9]*)", text(partial(device, 3), "QDMI version")), "QDMI version")
+        check_qdmi_version(text(partial(device, 3), "QDMI version"))
         require(text(partial(device, 12), "duration unit") == "fs", "duration unit")
         scale = read(partial(device, 13), "duration scale")
         if scale is None:

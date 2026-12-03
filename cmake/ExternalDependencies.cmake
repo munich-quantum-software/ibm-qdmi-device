@@ -22,7 +22,7 @@ if(NOT USE_INSTALLED_IBM_QDMI_DEVICE)
   set(QDMI_MINIMUM_VERSION
       1.4.0
       CACHE STRING "Minimum QDMI version")
-  # QDMI source revision with device conformance tests.
+  # QDMI source revision.
   set(QDMI_REV
       "c1641e5da1ce44ad44d70513662d18ddfb5452ef"
       CACHE STRING "QDMI identifier (tag, branch or commit hash)")
