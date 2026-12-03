@@ -62,7 +62,7 @@ jobs:
 
       - name: Test offline integration
         run: >-
-          uvx nox -s integration_tests --
+          uvx nox -s integration-tests --
           --native-library="$GITHUB_WORKSPACE/build/coverage/src/libibm-qdmi-device.so"
 
       - name: Verify sccache use

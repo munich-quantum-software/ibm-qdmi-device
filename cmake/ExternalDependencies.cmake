@@ -24,11 +24,11 @@ if(NOT USE_INSTALLED_IBM_QDMI_DEVICE)
       CACHE STRING "Minimum QDMI version")
   # QDMI source revision.
   set(QDMI_REV
-      "c1641e5da1ce44ad44d70513662d18ddfb5452ef"
+      "a980004460f8dc2cbadc4c745333ecf45ac99cc2"
       CACHE STRING "QDMI identifier (tag, branch or commit hash)")
   set(QDMI_REPO_OWNER
       "Munich-Quantum-Software-Stack"
-      CACHE STRING "QDMI repository owner")
+      CACHE STRING "QDMI repository owner (change when using a fork)")
   set(INSTALL_QDMI
       OFF
       CACHE BOOL "Install the upstream QDMI package")
@@ -52,7 +52,7 @@ if(NOT USE_INSTALLED_IBM_QDMI_DEVICE)
       CACHE BOOL "Disable CPR tests" FORCE)
   if(APPLE)
     if(NOT TARGET CURL::libcurl)
-      # Prefer the SDK curl over an optional Homebrew installation.
+      # Use Apple's SDK curl, even when Homebrew curl is installed.
       set(_curl_sdk "${CMAKE_OSX_SYSROOT}")
       if(NOT _curl_sdk)
         set(_curl_sdk macosx)
