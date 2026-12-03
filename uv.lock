@@ -922,7 +922,10 @@ dev = [
 docs = [
     { name = "cmake" },
     { name = "furo" },
+    { name = "mqt-core", extra = ["pennylane", "qiskit"] },
     { name = "myst-nb" },
+    { name = "qiskit" },
+    { name = "qiskit-ibm-runtime" },
     { name = "sphinx", version = "9.0.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "sphinx", version = "9.1.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version == '3.12.*'" },
     { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
@@ -974,7 +977,10 @@ dev = [
 docs = [
     { name = "cmake", specifier = ">=3.28" },
     { name = "furo", specifier = ">=2025.12.19" },
+    { name = "mqt-core", extras = ["pennylane", "qiskit"], git = "https://github.com/munich-quantum-toolkit/core.git?rev=ed53afc96a067f541aaf9e1f03b5d991c0d64ed7" },
     { name = "myst-nb", specifier = ">=1.4" },
+    { name = "qiskit", specifier = ">=2.5" },
+    { name = "qiskit-ibm-runtime", specifier = ">=0.50,<0.53" },
     { name = "sphinx", specifier = ">=9.0.4" },
     { name = "sphinx-autoapi", specifier = ">=3.6.1" },
     { name = "sphinx-copybutton", specifier = ">=0.5.2" },
