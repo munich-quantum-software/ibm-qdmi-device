@@ -163,7 +163,7 @@ _This is the initial release of the IBM QDMI Device._
 
 ### Added
 
-- 🎉 Initial release. See the [documentation] for features and usage ([#57])
+- 🎉 Initial release. See the [documentation] for features and usage
   ([**@marcelwa**])
 
 <!-- PR links (sorted by PR number in descending order) -->
@@ -190,7 +190,6 @@ _This is the initial release of the IBM QDMI Device._
 [#62]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/62
 [#60]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/60
 [#59]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/59
-[#57]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/57
 
 <!-- Version links -->
 
