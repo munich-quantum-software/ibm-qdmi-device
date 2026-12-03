@@ -29,13 +29,6 @@ behavior.
 | Build and test the project                   | [Development](development.md)         |
 | Contribute a change                          | [Contributing](contributing.md)       |
 
-## API reference
-
-The generated references document the [native declarations](native_api.md) and
-the {doc}`Python package <python-api/ibm/qdmi/index>`. For configuration,
-supported properties, and job behavior, start with the [usage guide](api.md).
-
-<!-- MyST directives use fenced blocks rather than code languages. -->
 <!-- rumdl-disable MD040 -->
 
 ```{toctree}
@@ -63,10 +56,10 @@ security
 
 ```{toctree}
 :maxdepth: 1
-:caption: API Reference
+:caption: API reference
 
-native_api
-python-api/ibm/qdmi/index
+C/C++ API reference <c-cpp-api>
+Python API reference <python-api/ibm/qdmi/index>
 ```
 
 <!-- rumdl-enable MD040 -->

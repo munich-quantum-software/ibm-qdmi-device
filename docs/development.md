@@ -191,17 +191,15 @@ clang-format and clang-tidy on every line of each changed file, including tests.
 
 ## Documentation
 
-Install Doxygen 1.15 or newer on `PATH`, then run:
+Install `uv` and put Doxygen 1.15+ on `PATH`. Edit guides in `docs/` and API
+docs in public headers and docstrings.
 
-```console
-uvx nox -s docs
-uvx nox -s docs -- -b linkcheck
-```
+- Build HTML in `docs/_build/html/` with `uvx nox --non-interactive -s docs`.
+- Preview locally with `uvx nox -s docs`.
+- Check links with `uvx nox -s docs -- -b linkcheck`.
 
-The session generates the native reference with Doxygen and builds Sphinx pages
-in `docs/_build/html/`. The native reference lives under `cpp/`; Python API
-pages come from AutoAPI. Warnings fail the build. Edit public header comments
-and Python docstrings for API references.
+MyST cells run during the build. Tag cells that need credentials or Slurm with
+`:tags: [skip-execution]`.
 
 ## Automation
 

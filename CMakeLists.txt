@@ -48,16 +48,12 @@ set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 set(CMAKE_VERIFY_INTERFACE_HEADER_SETS ON)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set(QDMI_PREFIX IBM)
+
 set(QDMI_TARGET_NAME ibm-qdmi-device)
 
 option(BUILD_IBM_QDMI_TESTS "Build offline native tests" ${PROJECT_IS_TOP_LEVEL})
 option(USE_INSTALLED_IBM_QDMI_DEVICE "Build tests against an installed package" OFF)
 option(IBM_QDMI_ENABLE_COVERAGE "Enable native coverage reporting" OFF)
-option(BUILD_IBM_QDMI_DOCS "Build API documentation" OFF)
-
-if(BUILD_IBM_QDMI_DOCS AND USE_INSTALLED_IBM_QDMI_DEVICE)
-  message(FATAL_ERROR "Documentation requires a source build")
-endif()
 
 include(cmake/Sanitizers.cmake)
 ibm_qdmi_apply_sanitizers()
@@ -73,10 +69,6 @@ else()
         "QDMI ${QDMI_MINIMUM_VERSION} or newer is required. Found ${IBM_QDMI_QDMI_VERSION}.")
   endif()
   add_subdirectory(src)
-endif()
-
-if(BUILD_IBM_QDMI_DOCS)
-  add_subdirectory(docs)
 endif()
 
 if(BUILD_IBM_QDMI_TESTS)
