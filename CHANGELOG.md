@@ -15,9 +15,9 @@ releases may include breaking changes.
 - ✨ Expose native delays and femtosecond calibration through QDMI. The Qiskit
   target supplies timing for Executor Sampler and Estimator dynamical
   decoupling. Submit scheduled circuits with literal delays through
-  `backend.run()`. ([#117], [#125]) ([**@marcelwa**], [**@burgholzer**])
+  `backend.run()` ([#117], [#125]) ([**@marcelwa**], [**@burgholzer**])
 - ✨ Expose IBM Runtime's client-side Sampler and Estimator through the native
-  Executor path. ([#107]) ([**@marcelwa**])
+  Executor path ([#107]) ([**@marcelwa**])
 
 ### Changed
 
@@ -25,120 +25,120 @@ releases may include breaking changes.
   ([**@denialhaag**])
 - ⬆️ Support Qiskit IBM Runtime 0.50, 0.51, and 0.52 with the `executor` and
   `mock` extras. Local execution validates bound circuits against the selected
-  device and reports unsupported Executor options. ([#126]) ([**@burgholzer**])
+  device and reports unsupported Executor options ([#126]) ([**@burgholzer**])
 - ⚡ Reduce submission overhead for scheduled Executor circuits and skip
   downloading program inputs when polling job status. Local sampling decodes
-  each distinct outcome once across repeated shots. ([#126]) ([**@burgholzer**])
+  each distinct outcome once across repeated shots ([#126]) ([**@burgholzer**])
 - ⬆️ Require CMake 3.28 or newer for source builds ([#128]) ([**@denialhaag**])
 
 ### Fixed
 
 - 🐛 Reject custom execution caps and nondefault simulator options in the Python
-  Executor adapter. ([#117]) ([**@burgholzer**])
+  Executor adapter ([#117]) ([**@burgholzer**])
 
 ## [1.1.1] - 2026-11-15
 
 ### Changed
 
-- ⬆️ Update MQT Core to 4.2.1 ([#113]) ([**@marcelwa**], [**@burgholzer**]).
-- ⬆️ Require Python 3.11.5 or newer ([#113]) ([**@burgholzer**]).
+- ⬆️ Update MQT Core to 4.2.1 ([#113]) ([**@marcelwa**], [**@burgholzer**])
+- ⬆️ Require Python 3.11.5 or newer ([#113]) ([**@burgholzer**])
 
 ## [1.1.0] - 2026-11-10
 
 ### Added
 
 - ✨ Advertise conditional payload capabilities through device `CUSTOM3` when
-  the backend supports `if_else`. ([#94]) ([**@burgholzer**])
+  the backend supports `if_else` ([#94]) ([**@burgholzer**])
 - ✨ Expose fractional RZZ angle bounds through an experimental QDMI operation
-  property consumed by MQT Core. ([#94]) ([**@burgholzer**])
+  property consumed by MQT Core ([#94]) ([**@burgholzer**])
 - ✨ Run official Runtime fake backends through native QDMI without IBM Cloud
-  access using `IBMBackend(backend_name="fake_manila")` and `ibm-qdmi[mock]`.
+  access using `IBMBackend(backend_name="fake_manila")` and `ibm-qdmi[mock]`
   ([#72]) ([**@marcelwa**], [**@burgholzer**])
-- ✨ Support binary QPY 17 submission and retrieval. ([#71]) ([**@marcelwa**],
+- ✨ Support binary QPY 17 submission and retrieval ([#71]) ([**@marcelwa**],
   [**@burgholzer**])
-- ✨ Support measurement-based `if_else` conditions through QPY and OpenQASM 3.
+- ✨ Support measurement-based `if_else` conditions through QPY and OpenQASM 3
   ([#71]) ([**@marcelwa**], [**@burgholzer**])
 
 ### Changed
 
-- ⬆️ Update MQT Core to 4.2.0 ([#108]) ([**@denialhaag**]).
+- ⬆️ Update MQT Core to 4.2.0 ([#108]) ([**@denialhaag**])
 - ♻️ Use MQSC Orchestrator for Slurm deployment and monitoring, and remove
   duplicated offloading code and application examples ([#92], [#108])
-  ([**@burgholzer**], [**@denialhaag**]).
-- ♻️ Parse mock OpenQASM with MQT Core and require initialized classical
-  outputs. ([#102]) ([**@burgholzer**])
+  ([**@burgholzer**], [**@denialhaag**])
+- ♻️ Parse mock OpenQASM with MQT Core and require initialized classical outputs
+  ([#102]) ([**@burgholzer**])
 - ⚡ Run metadata CI in parallel with offline checks using a lightweight test
-  environment. ([#101]) ([**@burgholzer**])
+  environment ([#101]) ([**@burgholzer**])
 - ⬆️ Support Qiskit IBM Runtime 0.50 and 0.51 for Executor encoding and result
-  decoding. ([#98]) ([**@burgholzer**])
+  decoding ([#98]) ([**@burgholzer**])
 - 💥 Report non-finite circuit parameters as MQT Core `TranslationError`
-  exceptions. ([#94]) ([**@burgholzer**])
-- ♻️ Use MQT Core for PennyLane compilation and result decoding. ([#94])
+  exceptions ([#94]) ([**@burgholzer**])
+- ♻️ Use MQT Core for PennyLane compilation and result decoding ([#94])
   ([**@burgholzer**])
-- ♻️ Prefer MQT Core's QPY serializer for Qiskit circuits. ([#71])
+- ♻️ Prefer MQT Core's QPY serializer for Qiskit circuits ([#71])
   ([**@marcelwa**], [**@burgholzer**])
-- ♻️ Limit native OpenQASM parsing to classical result layout extraction.
+- ♻️ Limit native OpenQASM parsing to classical result layout extraction ([#71])
+  ([**@burgholzer**])
+- 🧪 Use MQT Core's decision-diagram simulator for offline execution tests
   ([#71]) ([**@burgholzer**])
-- 🧪 Use MQT Core's decision-diagram simulator for offline execution tests.
-  ([#71]) ([**@burgholzer**])
-- ♻️ Simplify native dependency setup with CPR 1.15.1 and GoogleTest 1.18.0.
+- ♻️ Simplify native dependency setup with CPR 1.15.1 and GoogleTest 1.18.0
   ([#92]) ([**@burgholzer**])
 - 📝 Consolidate usage and development guidance and publish the native API
-  directly with Doxygen. ([#92]) ([**@burgholzer**])
-- 🔧 Simplify package license metadata and configuration. ([#92])
+  directly with Doxygen ([#92]) ([**@burgholzer**])
+- 🔧 Simplify package license metadata and configuration ([#92])
   ([**@burgholzer**])
 - 👷 Run hardware checks independently on explicit requests after fresh offline
-  validation. ([#92]) ([**@burgholzer**])
+  validation ([#92]) ([**@burgholzer**])
 - 👷 Run selected Python sessions for draft PRs and the full range when ready
-  for review. ([#92]) ([**@burgholzer**])
-- 👷 Separate native coverage from Python test coverage uploads. ([#92])
+  for review ([#92]) ([**@burgholzer**])
+- 👷 Separate native coverage from Python test coverage uploads ([#92])
   ([**@burgholzer**])
-- 👷 Use Clang 23 to lint whole changed files on PRs and all files on `main`.
+- 👷 Use Clang 23 to lint whole changed files on PRs and all files on `main`
   ([#92]) ([**@burgholzer**])
-- 👷 Use shared native CI workflows with MSVC on Windows and one check
-  aggregate. ([#92]) ([**@burgholzer**])
-- 👷 Check IBM metadata automatically in trusted CI. ([#92])
+- 👷 Use shared native CI workflows with MSVC on Windows and one check aggregate
+  ([#92]) ([**@burgholzer**])
+- 👷 Check IBM metadata automatically in trusted CI ([#92])
   ([**@burgholzer**])
-- ⬆️ Update the Python certificate bundle to 2026.10.19. ([#82])
+- ⬆️ Update the Python certificate bundle to 2026.10.19 ([#82])
   ([**@marcelwa**])
 
 ### Fixed
 
 - 🐛 Preserve authored OpenQASM gate definitions and includes when supplying
-  missing ECR/RZZ definitions. ([#94]) ([**@burgholzer**])
+  missing ECR/RZZ definitions ([#94]) ([**@burgholzer**])
 - 🐛 Reject explicit OpenQASM output qualifiers that the Runtime importer does
-  not support. ([#94]) ([**@burgholzer**])
-- 🐛 Build Windows Debug binaries with embedded debug information. ([#92])
+  not support ([#94]) ([**@burgholzer**])
+- 🐛 Build Windows Debug binaries with embedded debug information ([#92])
   ([**@burgholzer**])
-- 🐛 Use the PennyLane adapter without requiring Qiskit. ([#92])
+- 🐛 Use the PennyLane adapter without requiring Qiskit ([#92])
   ([**@burgholzer**])
-- 🐛 Select OpenSSL 3 when building Linux wheels. ([#92])
+- 🐛 Select OpenSSL 3 when building Linux wheels ([#92])
   ([**@burgholzer**])
-- 🐛 Create the documentation output directory before running Doxygen. ([#92])
+- 🐛 Create the documentation output directory before running Doxygen ([#92])
   ([**@burgholzer**])
-- 🐛 Reserve static TLS space for PySCF in chemistry tests. ([#80])
+- 🐛 Reserve static TLS space for PySCF in chemistry tests ([#80])
   ([**@marcelwa**])
 
 ## [1.0.0] - 2026-10-14
 
 ### Added
 
-- ✨ Add a QDMI Slurm guide and an offline cluster smoke test. ([#62])
+- ✨ Add a QDMI Slurm guide and an offline cluster smoke test ([#62])
   ([**@flowerthrower**], [**@burgholzer**])
 
 ### Changed
 
-- ⬆️ Update MQT Core to 4.1.1 with installed manifest discovery. ([#66])
+- ⬆️ Update MQT Core to 4.1.1 with installed manifest discovery ([#66])
   ([**@marcelwa**], [**@denialhaag**])
 - ⬆️ Update QDMI to 1.4.0 with native multi-program jobs, indexed results, and
-  export control. ([#66]) ([**@marcelwa**], [**@denialhaag**])
+  export control ([#66]) ([**@marcelwa**], [**@denialhaag**])
 - 👷 Enable testing on Python 3.15 ([#63]) ([**@denialhaag**])
 
 ### Fixed
 
-- 🐛 Select calibrated layouts for live quantum checks. ([#66])
+- 🐛 Select calibrated layouts for live quantum checks ([#66])
   ([**@marcelwa**])
-- 🐛 Enforce Sampler execution limits and consistent QDMI credential precedence.
+- 🐛 Enforce Sampler execution limits and consistent QDMI credential precedence
   ([#66]) ([**@burgholzer**])
 
 ## [0.1.1] - 2026-10-06
@@ -146,15 +146,15 @@ releases may include breaking changes.
 ### Changed
 
 - 📝 Document installation from PyPI, keep source builds as an alternative, and
-  list the supported wheel platforms. ([#60]) ([**@marcelwa**])
+  list the supported wheel platforms ([#60]) ([**@marcelwa**])
 
 ### Fixed
 
 - 🐛 Ship license texts for libcurl, cpr, nlohmann/json, and OpenSSL bundled in
-  binary wheels, and declare them in the package license metadata. ([#59])
+  binary wheels, and declare them in the package license metadata ([#59])
   ([**@marcelwa**])
 
-- 🐛 Use absolute links in the README so its logo and links render on PyPI.
+- 🐛 Use absolute links in the README so its logo and links render on PyPI
   ([#59]) ([**@marcelwa**])
 
 ## [0.1.0] - 2026-10-05
@@ -163,7 +163,7 @@ _This is the initial release of the IBM QDMI Device._
 
 ### Added
 
-- 🎉 Initial release. See the [documentation] for features and usage.
+- 🎉 Initial release. See the [documentation] for features and usage ([#57])
   ([**@marcelwa**])
 
 <!-- PR links (sorted by PR number in descending order) -->
@@ -190,6 +190,7 @@ _This is the initial release of the IBM QDMI Device._
 [#62]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/62
 [#60]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/60
 [#59]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/59
+[#57]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/57
 
 <!-- Version links -->
 
