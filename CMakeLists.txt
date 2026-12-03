@@ -49,12 +49,6 @@ set(CMAKE_VERIFY_INTERFACE_HEADER_SETS ON)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set(QDMI_PREFIX IBM)
 
-option(BUILD_QDMI_DEVICE_DOCS "Build only the C/C++ API documentation" OFF)
-if(BUILD_QDMI_DEVICE_DOCS)
-  set(QDMI_DOCS_PUBLIC_HEADERS "include/ibm-qdmi-device")
-  add_subdirectory(docs)
-  return()
-endif()
 set(QDMI_TARGET_NAME ibm-qdmi-device)
 
 option(BUILD_IBM_QDMI_TESTS "Build offline native tests" ${PROJECT_IS_TOP_LEVEL})
