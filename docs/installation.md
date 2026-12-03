@@ -34,7 +34,8 @@ installer builds the source distribution, which requires the
 
 The `ibm-qdmi` distribution installs the `ibm.qdmi` namespace. Its `data/`
 directory contains the native runtime and development components. The package
-includes typing metadata and exposes `ibm.qdmi.__version__`. See the
+includes typing metadata. Read the installed version with
+`importlib.metadata.version("ibm-qdmi")`. See the
 [Python package guide](python_package.md) for installed paths and CLI options.
 
 ## Native package

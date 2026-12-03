@@ -27,7 +27,6 @@ from ._paths import (
     IBM_QDMI_LIBRARY_PATH,
     IBM_QDMI_PREFIX,
 )
-from ._version import version as __version__
 
 __all__ = [
     "IBM_QDMI_CATALOG_PATH",
@@ -36,7 +35,6 @@ __all__ = [
     "IBM_QDMI_INCLUDE_DIR",
     "IBM_QDMI_LIBRARY_PATH",
     "IBM_QDMI_PREFIX",
-    "__version__",
 ]
 
 
