@@ -181,7 +181,7 @@ class IBMBackend(QDMIBackend):
     def run(
         self,
         run_input: QuantumCircuit | CompiledProgram | Iterable[QuantumCircuit | CompiledProgram],
-        parameter_values: Sequence[ParametersType] | None = None,
+        parameter_values: Sequence[ParametersType | None] | None = None,
         **options: Any,  # ruff: ignore[any-type]
     ) -> QDMIJob:
         """Submit validated circuits through the shared job and result adapter.

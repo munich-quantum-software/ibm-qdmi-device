@@ -532,27 +532,17 @@ TEST_F(DeviceTest, FractionalRzzReportsInclusiveParameterBounds) {
   ASSERT_EQ(initialize(), QDMI_SUCCESS);
   const auto operations =
       handles<IBM_QDMI_Operation>(QDMI_DEVICE_PROPERTY_OPERATIONS);
-  const auto property = IBM_QDMI_OPERATION_PROPERTY_MQT_PARAMETERS;
+  std::array<double, 2> domain{};
   EXPECT_EQ(IBM_QDMI_device_session_query_operation_property(
-                session, operations.at(3), 0, nullptr, 0, nullptr, property, 0,
-                nullptr, nullptr),
+                session, operations.at(3), 0, nullptr, 0, nullptr,
+                QDMI_OPERATION_PROPERTY_PARAMETERDOMAIN, 0, nullptr, nullptr),
             QDMI_ERROR_NOTSUPPORTED);
-  std::size_t required = 0;
   ASSERT_EQ(IBM_QDMI_device_session_query_operation_property(
-                session, operations.at(4), 0, nullptr, 0, nullptr, property, 0,
-                nullptr, &required),
+                session, operations.at(4), 0, nullptr, 0, nullptr,
+                QDMI_OPERATION_PROPERTY_PARAMETERDOMAIN, sizeof(domain),
+                domain.data(), nullptr),
             QDMI_SUCCESS);
-  std::vector<char> buffer(required, 'x');
-  ASSERT_EQ(IBM_QDMI_device_session_query_operation_property(
-                session, operations.at(4), 0, nullptr, 0, nullptr, property,
-                buffer.size(), buffer.data(), nullptr),
-            QDMI_SUCCESS);
-  EXPECT_EQ(buffer.back(), '\0');
-  const auto domains = nlohmann::json::parse(buffer.data());
-  EXPECT_EQ(domains.at("schema"), "mqt.operation-parameters.v1");
-  EXPECT_EQ(
-      domains.at("alternatives"),
-      nlohmann::json::array({{{"bounds", {{0.0, std::numbers::pi / 2}}}}}));
+  EXPECT_EQ(domain, (std::array{0.0, std::numbers::pi / 2}));
 }
 
 int setProgram(IBM_QDMI_Device_Job job, QDMI_Program_Format format,
