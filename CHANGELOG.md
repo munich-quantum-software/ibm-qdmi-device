@@ -12,6 +12,10 @@ releases may include breaking changes.
 
 ### Added
 
+- ✨ Report the supported fractional RZZ angle range through
+  `QDMI_OPERATION_PROPERTY_PARAMETERDOMAIN`. Clients reading operation `CUSTOM2`
+  must switch to the standard property. The Python adapters require MQT Core 4.3
+  ([#142]) ([**@burgholzer**])
 - ✨ Expose native delays and femtosecond calibration through QDMI. The Qiskit
   target supplies timing for Executor Sampler and Estimator dynamical
   decoupling. Submit scheduled circuits with literal delays through
@@ -170,6 +174,7 @@ _This is the initial release of the IBM QDMI Device._
 
 <!-- PR links (sorted by PR number in descending order) -->
 
+[#142]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/142
 [#139]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/139
 [#128]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/128
 [#126]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/126
