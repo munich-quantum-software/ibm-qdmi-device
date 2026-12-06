@@ -74,6 +74,13 @@ The exported target carries `QDMI_DEVICE_ID`, `QDMI_DEVICE_PREFIX`, and
 `QDMI_MANIFEST_NAME` properties. See the [usage guide](api.md) for the supported
 interface and a query example.
 
+To read the parameter domains of native gates from a C++ client, use MQT Core
+4.3 or later:
+
+```cmake
+find_package(mqt-core 4.3 CONFIG REQUIRED COMPONENTS Development)
+```
+
 To build and install the Python package and its extras from the checkout instead
 of PyPI:
 

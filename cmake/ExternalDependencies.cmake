@@ -24,7 +24,7 @@ if(NOT USE_INSTALLED_IBM_QDMI_DEVICE)
       CACHE STRING "Minimum QDMI version")
   # QDMI source revision.
   set(QDMI_REV
-      "f9b3f821f92691a9bcd474fb465b347663559139"
+      "f5afd2fe24782c1444669ea327f94f8e9d4096e1"
       CACHE STRING "QDMI identifier (tag, branch or commit hash)")
   set(QDMI_REPO_OWNER
       "Munich-Quantum-Software-Stack"

@@ -124,10 +124,11 @@ interval `dt` in seconds. When IBM reports them, `granularity`, `min_length`,
 query returns `QDMI_ERROR_NOTSUPPORTED` if the sampling interval is missing or
 any reported timing value is invalid.
 
-Fractional RZZ supports angles from 0 to π/2 radians, inclusive. When the
-backend advertises `rzz`, `QDMI_OPERATION_PROPERTY_PARAMETERDOMAIN` reports this
-range. For other operations, the query returns `QDMI_ERROR_NOTSUPPORTED` and
-clients treat their numeric parameters as unrestricted. The range follows the
+Query `QDMI_OPERATION_PROPERTY_PARAMETERDOMAIN` for the angles a native gate
+supports. When the backend advertises fractional RZZ, it supports angles from 0
+to π/2 radians, inclusive. For other operations, the query returns
+`QDMI_ERROR_NOTSUPPORTED` and clients treat their numeric parameters as
+unrestricted. See the
 [IBM Runtime SDK's angle bounds](https://github.com/Qiskit/qiskit-ibm-runtime/blob/0.50.0/qiskit_ibm_runtime/utils/backend_converter.py).
 
 Queries honor the QDMI size-query contract. Insufficient output buffers and

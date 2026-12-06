@@ -12,10 +12,6 @@ releases may include breaking changes.
 
 ### Added
 
-- ✨ Report the supported fractional RZZ angle range through
-  `QDMI_OPERATION_PROPERTY_PARAMETERDOMAIN`. Clients reading operation `CUSTOM2`
-  must switch to the standard property. The Python adapters require MQT Core 4.3
-  ([#142]) ([**@burgholzer**])
 - ✨ Expose native delays and femtosecond calibration through QDMI. The Qiskit
   target supplies timing for Executor Sampler and Estimator dynamical
   decoupling. Submit scheduled circuits with literal delays through
@@ -25,6 +21,10 @@ releases may include breaking changes.
 
 ### Changed
 
+- ⬆️ Require MQT Core 4.3 or later for the Qiskit and PennyLane adapters
+  ([#142]) ([**@burgholzer**])
+- 💥 Replace operation `CUSTOM2` with `QDMI_OPERATION_PROPERTY_PARAMETERDOMAIN`
+  for fractional RZZ angles ([#142]) ([**@burgholzer**])
 - 🧪 Run shared QDMI device conformance tests with the offline fixture ([#84])
   ([**@marcelwa**], [**@burgholzer**])
 - ⬆️ Update [munich-quantum-toolkit/workflows] to `v3.0.0` ([#139])
