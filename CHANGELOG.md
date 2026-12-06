@@ -12,6 +12,8 @@ releases may include breaking changes.
 
 ### Added
 
+- ✨ Report full connectivity and operation applicability through standard QDMI
+  properties ([#148]) ([**@burgholzer**])
 - ✨ Expose native delays and femtosecond calibration through QDMI. The Qiskit
   target supplies timing for Executor Sampler and Estimator dynamical
   decoupling. Submit scheduled circuits with literal delays through
@@ -174,6 +176,7 @@ _This is the initial release of the IBM QDMI Device._
 
 <!-- PR links (sorted by PR number in descending order) -->
 
+[#148]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/148
 [#142]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/142
 [#139]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/139
 [#128]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/128

@@ -103,6 +103,15 @@ calibration snapshot. Status and queue queries fetch current backend status.
 | Device status                | `OFFLINE` when unavailable; otherwise `BUSY` for a nonempty queue and `IDLE` for an empty queue. Missing availability is unsupported.  |
 | Queue length                 | Nonnegative number of queued jobs.                                                                                                     |
 
+`QDMI_DEVICE_PROPERTY_ISFULLYCONNECTED` reports whether the configuration
+couples every ordered pair of distinct sites.
+`QDMI_OPERATION_PROPERTY_ISAPPLICABLEEVERYWHERE` reports whether a one- or
+two-qubit gate supports every ordered tuple after excluding non-operational
+qubits and gates. When supported, `if_else` is applicable everywhere.
+Instructions inside its branches follow their own applicability constraints.
+Clients can query the coupling map and operation site tuples for ordered
+operands and calibration.
+
 Measurement calibration uses `readout_length` and `1 - readout_error` from qubit
 properties. Site-dependent duration and fidelity require a supported ordered
 site tuple. Configuration tuples take precedence over calibration tuples;
