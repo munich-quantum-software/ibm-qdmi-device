@@ -21,6 +21,10 @@ releases may include breaking changes.
 
 ### Changed
 
+- ⬆️ Require MQT Core 4.3 or later for the Qiskit and PennyLane adapters
+  ([#142]) ([**@burgholzer**])
+- 💥 Replace operation `CUSTOM2` with `QDMI_OPERATION_PROPERTY_PARAMETERDOMAIN`
+  for fractional RZZ angles ([#142]) ([**@burgholzer**])
 - 🧪 Run shared QDMI device conformance tests with the offline fixture ([#84])
   ([**@marcelwa**], [**@burgholzer**])
 - ⬆️ Update [munich-quantum-toolkit/workflows] to `v3.0.0` ([#139])
@@ -170,6 +174,7 @@ _This is the initial release of the IBM QDMI Device._
 
 <!-- PR links (sorted by PR number in descending order) -->
 
+[#142]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/142
 [#139]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/139
 [#128]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/128
 [#126]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/126

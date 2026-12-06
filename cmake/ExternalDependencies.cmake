@@ -20,11 +20,11 @@ include(FetchContent)
 if(NOT USE_INSTALLED_IBM_QDMI_DEVICE)
   set(ENABLE_COVERAGE ${IBM_QDMI_ENABLE_COVERAGE})
   set(QDMI_MINIMUM_VERSION
-      1.4.0
+      1.4.1
       CACHE STRING "Minimum QDMI version")
   # QDMI source revision.
   set(QDMI_REV
-      "a980004460f8dc2cbadc4c745333ecf45ac99cc2"
+      "f39e7083725b42e48e1ad2a6c6e8ab3ae76f4c95"
       CACHE STRING "QDMI identifier (tag, branch or commit hash)")
   set(QDMI_REPO_OWNER
       "Munich-Quantum-Software-Stack"
