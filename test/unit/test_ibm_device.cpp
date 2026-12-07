@@ -853,6 +853,13 @@ TEST_F(DeviceTest, FaultyOperationSitesRespectBooleanAndIntegerFlags) {
                     session, operations[2], 0, nullptr, 0, nullptr,
                     QDMI_OPERATION_PROPERTY_SITES, 0, nullptr, nullptr),
                 enabled ? QDMI_SUCCESS : QDMI_ERROR_NOTSUPPORTED);
+      bool everywhere = false;
+      EXPECT_EQ(IBM_QDMI_device_session_query_operation_property(
+                    session, operations[0], 0, nullptr, 0, nullptr,
+                    QDMI_OPERATION_PROPERTY_ISAPPLICABLEEVERYWHERE,
+                    sizeof(everywhere), &everywhere, nullptr),
+                QDMI_SUCCESS);
+      EXPECT_EQ(everywhere, !qubit || enabled);
       std::array<IBM_QDMI_Site, 2> supported{};
       std::size_t required = 0;
       EXPECT_EQ(IBM_QDMI_device_session_query_operation_property(

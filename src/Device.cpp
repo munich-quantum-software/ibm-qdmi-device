@@ -205,6 +205,10 @@ std::string resource(const IBM_QDMI_Device_Session_impl_d& session,
                      const std::string& suffix) {
   return "/v1/backends/" + session.configuration.backend + "/" + suffix;
 }
+// The parser validates and deduplicates ordered pairs before counting them.
+bool coversAllPairs(std::size_t sites, std::size_t pairs) {
+  return sites <= 1 || pairs / sites == sites - 1;
+}
 std::size_t siteIndex(const IBM_QDMI_Device_Session_impl_d& session,
                       IBM_QDMI_Site site) {
   const auto found = std::ranges::find_if(
@@ -407,6 +411,10 @@ int IBM_QDMI_device_session_query_device_property(
       }
       return copyList(operations, size, value, sizeRet);
     }
+    case QDMI_DEVICE_PROPERTY_ISFULLYCONNECTED:
+      return copyValue(
+          coversAllPairs(metadata.sites.size(), metadata.coupling.size()), size,
+          value, sizeRet);
     case QDMI_DEVICE_PROPERTY_COUPLINGMAP: {
       std::vector<IBM_QDMI_Site> coupling;
       for (const auto& sites : metadata.coupling) {
@@ -751,6 +759,17 @@ int IBM_QDMI_device_session_query_operation_property(
       constexpr std::array domain{0.0, std::numbers::pi / 2};
       return copyBytes(domain.data(), sizeof(domain), size, value, sizeRet);
     }
+    case QDMI_OPERATION_PROPERTY_ISAPPLICABLEEVERYWHERE:
+      if (data.name == "if_else") {
+        return copyValue(true, size, value, sizeRet);
+      }
+      if (data.arity == 1) {
+        return copyValue(data.sites.size() == session->sites.size(), size,
+                         value, sizeRet);
+      }
+      require(data.arity == 2, QDMI_ERROR_NOTSUPPORTED);
+      return copyValue(coversAllPairs(session->sites.size(), data.sites.size()),
+                       size, value, sizeRet);
     case QDMI_OPERATION_PROPERTY_SITES: {
       require(!data.sites.empty(), QDMI_ERROR_NOTSUPPORTED);
       std::vector<IBM_QDMI_Site> supported;
