@@ -38,11 +38,6 @@
 #define IBM_QDMI_DEVICE_SESSION_PARAMETER_INSTANCE_CRN                         \
   QDMI_DEVICE_SESSION_PARAMETER_CUSTOM2
 
-/// Positive decimal-string HTTP timeout in milliseconds (1..2147483647).
-/// The default is 30000; a shorter job-wait deadline takes precedence.
-#define IBM_QDMI_DEVICE_SESSION_PARAMETER_REQUEST_TIMEOUT                      \
-  QDMI_DEVICE_SESSION_PARAMETER_CUSTOM3
-
 /// Null-terminated JSON with schema ibm.timing.v1 and dt in seconds.
 /// May include granularity, min_length, pulse_alignment, and acquire_alignment
 /// in samples. Returns QDMI_ERROR_NOTSUPPORTED when timing is unavailable.

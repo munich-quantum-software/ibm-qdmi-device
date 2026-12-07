@@ -147,7 +147,7 @@ def test_native_environment_and_session_isolation(
     monkeypatch.setenv("IBM_QUANTUM_INSTANCE_CRN", CRN)
     monkeypatch.setenv("IBM_QUANTUM_BACKEND", "ibm_test")
     with native.session(parameters) as first, native.session(parameters) as second:
-        for parameter in (1, 2, 999999995, 999999996, 999999997):
+        for parameter in (1, 2, 7, 999999995, 999999996):
             assert native.set(first, parameter, 0, None) == 0
         assert service.requests == []
         assert native.init(first) == 0

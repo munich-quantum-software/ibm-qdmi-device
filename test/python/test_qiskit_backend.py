@@ -247,6 +247,7 @@ def test_session_overrides_and_existing_device(monkeypatch: pytest.MonkeyPatch, 
     IBMBackend(
         base_url="http://127.0.0.1:1",
         auth_url="http://127.0.0.1:1/auth",
+        request_timeout_ms=750,
         api_key=None if use_environment else "synthetic-key",
         instance_crn=None if use_environment else CRN,
         backend_name=None if use_environment else "ibm_test",
@@ -258,6 +259,7 @@ def test_session_overrides_and_existing_device(monkeypatch: pytest.MonkeyPatch, 
         custom2=None if use_environment else CRN,
         base_url="http://127.0.0.1:1",
         auth_url="http://127.0.0.1:1/auth",
+        request_timeout_ms=750,
     )
     assert initialized.call_args.kwargs["device"] is device
     IBMBackend(device=device)
