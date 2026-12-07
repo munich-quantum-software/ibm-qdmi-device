@@ -874,27 +874,27 @@ TEST_F(DeviceTest, FaultyOperationSitesRespectBooleanAndIntegerFlags) {
 }
 
 TEST_F(DeviceTest, RequestTimeoutRejectsInvalidUpdates) {
-  ASSERT_EQ(set(session, IBM_QDMI_DEVICE_SESSION_PARAMETER_REQUEST_TIMEOUT,
-                "2147483647"),
+  const std::uint64_t maximum = 2147483647;
+  ASSERT_EQ(IBM_QDMI_device_session_set_parameter(
+                session, QDMI_DEVICE_SESSION_PARAMETER_REQUESTTIMEOUT,
+                sizeof(maximum), &maximum),
             QDMI_SUCCESS);
-  for (const std::string text :
-       {"", "0", "-1", "+1", " 1", "1ms", "2147483648"}) {
-    EXPECT_EQ(IBM_QDMI_device_session_set_parameter(
-                  session, IBM_QDMI_DEVICE_SESSION_PARAMETER_REQUEST_TIMEOUT,
-                  text.size() + 1, text.c_str()),
-              QDMI_ERROR_INVALIDARGUMENT);
-  }
+  const auto overflow = maximum + 1;
   EXPECT_EQ(IBM_QDMI_device_session_set_parameter(
-                session, IBM_QDMI_DEVICE_SESSION_PARAMETER_REQUEST_TIMEOUT, 0,
-                nullptr),
-            QDMI_SUCCESS);
+                session, QDMI_DEVICE_SESSION_PARAMETER_REQUESTTIMEOUT,
+                sizeof(overflow), &overflow),
+            QDMI_ERROR_INVALIDARGUMENT);
+  EXPECT_EQ(
+      IBM_QDMI_device_session_set_parameter(
+          session, QDMI_DEVICE_SESSION_PARAMETER_REQUESTTIMEOUT, 0, nullptr),
+      QDMI_SUCCESS);
   ASSERT_EQ(initialize(), QDMI_SUCCESS);
   EXPECT_EQ(http.requests().front().timeout,
             std::chrono::milliseconds{2147483647});
-  EXPECT_EQ(IBM_QDMI_device_session_set_parameter(
-                session, IBM_QDMI_DEVICE_SESSION_PARAMETER_REQUEST_TIMEOUT, 0,
-                nullptr),
-            QDMI_ERROR_BADSTATE);
+  EXPECT_EQ(
+      IBM_QDMI_device_session_set_parameter(
+          session, QDMI_DEVICE_SESSION_PARAMETER_REQUESTTIMEOUT, 0, nullptr),
+      QDMI_ERROR_BADSTATE);
 }
 
 TEST_F(DeviceJobMockTest, DynamicalDecouplingReplacesOptionsWithoutSubmission) {

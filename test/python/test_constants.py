@@ -26,7 +26,6 @@ def test_custom_aliases() -> None:
     """Keep the original keyword keys and enum members behind the names."""
     assert constants.SESSION_PARAMETER_BACKEND == "custom1"
     assert constants.SESSION_PARAMETER_INSTANCE_CRN == "custom2"
-    assert constants.SESSION_PARAMETER_REQUEST_TIMEOUT == "custom3"
     assert constants.JOB_PARAMETER_MAX_EXECUTION_TIME == "custom1"
     assert constants.JOB_PARAMETER_DYNAMICAL_DECOUPLING == "custom2"
     assert constants.DEVICE_PROPERTY_PAYLOAD_CAPABILITIES is CustomProperty.CUSTOM3

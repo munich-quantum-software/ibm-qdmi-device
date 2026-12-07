@@ -24,7 +24,6 @@ __all__ = [
     "JOB_PARAMETER_MAX_EXECUTION_TIME",
     "SESSION_PARAMETER_BACKEND",
     "SESSION_PARAMETER_INSTANCE_CRN",
-    "SESSION_PARAMETER_REQUEST_TIMEOUT",
 ]
 
 #: IBM backend name for the session.
@@ -32,9 +31,6 @@ SESSION_PARAMETER_BACKEND: Final = "custom1"
 
 #: IBM Cloud instance CRN for the session.
 SESSION_PARAMETER_INSTANCE_CRN: Final = "custom2"
-
-#: HTTP request timeout as a decimal string in milliseconds.
-SESSION_PARAMETER_REQUEST_TIMEOUT: Final = "custom3"
 
 #: Maximum QPU execution time in seconds.
 JOB_PARAMETER_MAX_EXECUTION_TIME: Final = "custom1"
