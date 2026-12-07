@@ -21,10 +21,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, TypeVar
 
-from mqt.core.qdmi import CustomProperty, Job, ProgramFormat
+from mqt.core.qdmi import Job
 from qiskit.circuit import Delay, ParameterExpression
 from qiskit.primitives import BasePrimitiveJob, PrimitiveResult
 from qiskit.primitives.base import BaseEstimatorV2, BaseSamplerV2
+
+from ibm.qdmi.constants import JOB_RESULT_EXECUTOR, PROGRAM_FORMAT_EXECUTOR
 
 try:  # ruff: ignore[too-many-statements-in-try-clause] -- One install hint for the Executor extra.
     from qiskit_ibm_runtime.decoders.defaults import DEFAULT_DECODERS
@@ -66,7 +68,7 @@ class ExecutorJob:
         Raises:
             ValueError: The handle does not represent an Executor program.
         """
-        if job.program_format != ProgramFormat.CUSTOM1:
+        if job.program_format != PROGRAM_FORMAT_EXECUTOR:
             msg = "The job is not an IBM Executor program."
             raise ValueError(msg)
         self._job = job
@@ -103,7 +105,7 @@ class ExecutorJob:
         if not self._job.wait(timeout):
             msg = "Executor job did not finish within the wait limit."
             raise TimeoutError(msg)
-        raw = self._job.get_custom_result(CustomProperty.CUSTOM1, str)
+        raw = self._job.get_custom_result(JOB_RESULT_EXECUTOR, str)
         if raw is None:
             msg = "The device did not return Executor results."
             raise RuntimeError(msg)
@@ -248,7 +250,7 @@ def _submit(backend: IBMBackend, program: QuantumProgram, options: ExecutorOptio
     params = QUANTUM_PROGRAM_PARAMS_CONVERTERS["v2.0"].encoder(program, options)
     job = backend.device.submit_job(
         params.model_dump_json(),
-        ProgramFormat.CUSTOM1,
+        PROGRAM_FORMAT_EXECUTOR,
     )
     return ExecutorJob(job)
 

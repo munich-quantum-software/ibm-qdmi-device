@@ -12,6 +12,8 @@ releases may include breaking changes.
 
 ### Added
 
+- ✨ Name IBM-specific QDMI values in `ibm.qdmi.constants` ([#151])
+  ([**@marcelwa**])
 - ✨ Report full connectivity and operation applicability through standard QDMI
   properties ([#148]) ([**@burgholzer**])
 - ✨ Expose native delays and femtosecond calibration through QDMI. The Qiskit
@@ -178,6 +180,7 @@ _This is the initial release of the IBM QDMI Device._
 
 <!-- PR links (sorted by PR number in descending order) -->
 
+[#151]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/151
 [#150]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/150
 [#148]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/148
 [#142]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/142

@@ -39,6 +39,8 @@ from threading import Lock, Thread
 from typing import TYPE_CHECKING, Any
 from urllib.parse import parse_qs, urlsplit
 
+from .parameters import SESSION_PARAMETER_BACKEND, SESSION_PARAMETER_INSTANCE_CRN
+
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
@@ -317,8 +319,8 @@ def _server(name: str, port: int = 0) -> tuple[HTTPServer, QDMISessionParameters
         "base_url": url,
         "auth_url": url + "/auth",
         "token": runtime.token,
-        "custom1": name,
-        "custom2": _CRN,
+        SESSION_PARAMETER_BACKEND: name,
+        SESSION_PARAMETER_INSTANCE_CRN: _CRN,
     }
 
 
