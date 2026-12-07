@@ -113,7 +113,7 @@ build = [
   "build>=1.2.2",
   "scikit-build-core>=1.1",
 ]
-test-metadata = [ "pytest>=9.1.1", "pytest-cov>=7.1", "pytest-xdist>=3.8" ]
+test-metadata = [ "mqt-core>=4.3.0.dev0", "pytest>=9.1.1", "pytest-cov>=7.1", "pytest-xdist>=3.8" ]
 
 
 [tool.scikit-build]
@@ -165,7 +165,7 @@ cache-keys = [
 ]
 
 [tool.uv.sources]
-# Use the QDMI 1.4.1 metadata APIs until MQT Core 4.3.0 is released.
+# Use the standard QDMI backend selector until MQT Core 4.3.0 is released.
 mqt-core = { git = "https://github.com/munich-quantum-toolkit/core.git", rev = "26d730781253ad0c174e7a5bdcc7518a4d42b228" }
 
 
@@ -201,7 +201,6 @@ test-command = [
   "pytest -n 0 test/python/test_init.py test/python/test_offline_service.py",
   "pytest -n 0 -m integration test/integration",
 ]
-test-requires = [ "mqt-core" ]
 
 
 [tool.ruff]

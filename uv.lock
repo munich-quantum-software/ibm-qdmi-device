@@ -948,6 +948,7 @@ test = [
     { name = "qiskit", extra = ["qasm3-import"] },
 ]
 test-metadata = [
+    { name = "mqt-core" },
     { name = "pytest" },
     { name = "pytest-cov" },
     { name = "pytest-xdist" },
@@ -971,6 +972,7 @@ build = [
 ]
 dev = [
     { name = "build", specifier = ">=1.2.2" },
+    { name = "mqt-core", git = "https://github.com/munich-quantum-toolkit/core.git?rev=26d730781253ad0c174e7a5bdcc7518a4d42b228" },
     { name = "mqt-core", extras = ["pennylane", "qiskit"], git = "https://github.com/munich-quantum-toolkit/core.git?rev=26d730781253ad0c174e7a5bdcc7518a4d42b228" },
     { name = "mqt-nox", specifier = "~=1.0.2" },
     { name = "nox", specifier = ">=2026.10.20" },
@@ -994,6 +996,7 @@ docs = [
     { name = "sphinx-design", specifier = ">=0.7" },
 ]
 test = [
+    { name = "mqt-core", git = "https://github.com/munich-quantum-toolkit/core.git?rev=26d730781253ad0c174e7a5bdcc7518a4d42b228" },
     { name = "mqt-core", extras = ["pennylane", "qiskit"], git = "https://github.com/munich-quantum-toolkit/core.git?rev=26d730781253ad0c174e7a5bdcc7518a4d42b228" },
     { name = "pytest", specifier = ">=9.1.1" },
     { name = "pytest-cov", specifier = ">=7.1" },
@@ -1001,6 +1004,7 @@ test = [
     { name = "qiskit", extras = ["qasm3-import"], specifier = ">=2.5" },
 ]
 test-metadata = [
+    { name = "mqt-core", git = "https://github.com/munich-quantum-toolkit/core.git?rev=26d730781253ad0c174e7a5bdcc7518a4d42b228" },
     { name = "pytest", specifier = ">=9.1.1" },
     { name = "pytest-cov", specifier = ">=7.1" },
     { name = "pytest-xdist", specifier = ">=3.8" },
