@@ -12,6 +12,8 @@ releases may include breaking changes.
 
 ### Added
 
+- ✨ Name IBM-specific QDMI values in `ibm.qdmi.constants`
+  ([**@marcelwa**])
 - ✨ Report full connectivity and operation applicability through standard QDMI
   properties ([#148]) ([**@burgholzer**])
 - ✨ Expose native delays and femtosecond calibration through QDMI. The Qiskit

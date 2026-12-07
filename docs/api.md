@@ -352,11 +352,13 @@ import json
 
 from mqt.core.qdmi import ProgramFormat
 
+from ibm.qdmi.constants import JOB_PARAMETER_DYNAMICAL_DECOUPLING
+
 job = device.submit_job(
     program,
     ProgramFormat.QASM3,
     num_shots=128,
-    custom2=json.dumps({"enable": True, "sequence_type": "XpXm"}),
+    **{JOB_PARAMETER_DYNAMICAL_DECOUPLING: json.dumps({"enable": True, "sequence_type": "XpXm"})},
 )
 job.wait(900)
 shots = job.get_shots()
@@ -402,3 +404,8 @@ On backends advertising `if_else`, device property `CUSTOM3` returns versioned
 property advertises forward branching with one nesting level, register-equality
 conditions of at most 32 bits, and unitary branch bodies. MQT Core applies these
 limits during compilation and native serialization, including QPY submission.
+
+Python clients can query this property with
+`DEVICE_PROPERTY_PAYLOAD_CAPABILITIES` from `ibm.qdmi.constants`. The module
+also provides names for IBM session and job parameters, timing metadata, and the
+Executor format and result.

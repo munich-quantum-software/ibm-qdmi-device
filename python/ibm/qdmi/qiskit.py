@@ -31,11 +31,11 @@ except ImportError as error:
     msg = "Install 'ibm-qdmi[qiskit]' to use IBMBackend."
     raise ImportError(msg) from error
 
-from mqt.core.qdmi import CustomProperty
 from qiskit.circuit import QuantumCircuit
 
 from . import IBM_QDMI_DEVICE_ID
 from ._session import session_parameters
+from .constants import DEVICE_PROPERTY_TIMING
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
@@ -110,7 +110,7 @@ class IBMBackend(QDMIBackend):
             The target with the available IBM timing information.
         """
         target = super()._build_target()
-        raw = self.device.query_custom_property(CustomProperty.CUSTOM4, str)
+        raw = self.device.query_custom_property(DEVICE_PROPERTY_TIMING, str)
         if raw is None:
             return target
         try:
