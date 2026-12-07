@@ -26,7 +26,7 @@ from qiskit.circuit import Delay, ParameterExpression
 from qiskit.primitives import BasePrimitiveJob, PrimitiveResult
 from qiskit.primitives.base import BaseEstimatorV2, BaseSamplerV2
 
-from .constants import JOB_RESULT_EXECUTOR, PROGRAM_FORMAT_EXECUTOR
+from ibm.qdmi.constants import JOB_RESULT_EXECUTOR, PROGRAM_FORMAT_EXECUTOR
 
 try:  # ruff: ignore[too-many-statements-in-try-clause] -- One install hint for the Executor extra.
     from qiskit_ibm_runtime.decoders.defaults import DEFAULT_DECODERS
