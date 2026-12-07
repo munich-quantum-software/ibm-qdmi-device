@@ -43,11 +43,13 @@ initialization leaves the session configurable and safe to free.
 | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
 | `QDMI_DEVICE_SESSION_PARAMETER_TOKEN`            | IBM Cloud API key, not an IAM bearer token; otherwise use an explicit key file, then `IBM_QUANTUM_API_KEY`. |
 | `QDMI_DEVICE_SESSION_PARAMETER_AUTHFILE`         | Optional UTF-8 path to a file containing only the API key.                                                  |
-| `IBM_QDMI_DEVICE_SESSION_PARAMETER_BACKEND`      | Backend name; defaults to `IBM_QUANTUM_BACKEND`; aliases session `CUSTOM1`.                                 |
+| `QDMI_DEVICE_SESSION_PARAMETER_BACKEND`          | Backend name. Defaults to `IBM_QUANTUM_BACKEND`.                                                           |
 | `IBM_QDMI_DEVICE_SESSION_PARAMETER_INSTANCE_CRN` | Instance CRN; defaults to `IBM_QUANTUM_INSTANCE_CRN`; aliases session `CUSTOM2`.                            |
 | `QDMI_DEVICE_SESSION_PARAMETER_REQUESTTIMEOUT`   | Positive `uint64_t` in milliseconds from 1 through 2,147,483,647; default `30000`.                          |
 | `QDMI_DEVICE_SESSION_PARAMETER_BASEURL`          | Optional API root ending in `/api`, without `/v1`. Defaults from the CRN region.                            |
 | `QDMI_DEVICE_SESSION_PARAMETER_AUTHURL`          | Optional full IAM token endpoint; defaults to `https://iam.cloud.ibm.com/identity/token`.                   |
+
+The C API also accepts the legacy backend selector.
 
 Pass `request_timeout_ms` to the Qiskit or PennyLane adapter to set this limit.
 
@@ -193,7 +195,7 @@ int queryQubitCount(const char *apiKey, const char *crn, const char *backend,
   };
   set(QDMI_DEVICE_SESSION_PARAMETER_TOKEN, apiKey);
   set(IBM_QDMI_DEVICE_SESSION_PARAMETER_INSTANCE_CRN, crn);
-  set(IBM_QDMI_DEVICE_SESSION_PARAMETER_BACKEND, backend);
+  set(QDMI_DEVICE_SESSION_PARAMETER_BACKEND, backend);
   if (result == QDMI_SUCCESS) {
     result = IBM_QDMI_device_session_init(session);
   }

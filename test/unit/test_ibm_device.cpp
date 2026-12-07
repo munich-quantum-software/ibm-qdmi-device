@@ -79,7 +79,7 @@ protected:
     sessions.push_back(value);
     ASSERT_EQ(set(value, QDMI_DEVICE_SESSION_PARAMETER_TOKEN, "synthetic-key"),
               QDMI_SUCCESS);
-    ASSERT_EQ(set(value, IBM_QDMI_DEVICE_SESSION_PARAMETER_BACKEND, "ibm_test"),
+    ASSERT_EQ(set(value, QDMI_DEVICE_SESSION_PARAMETER_BACKEND, "ibm_test"),
               QDMI_SUCCESS);
     ASSERT_EQ(
         set(value, IBM_QDMI_DEVICE_SESSION_PARAMETER_INSTANCE_CRN,
@@ -1018,7 +1018,8 @@ TEST_F(DeviceJobMockTest, ExecutorPreservesPayloadResultsAndRetrieval) {
   EXPECT_EQ(IBM_QDMI_device_job_submit(job), QDMI_ERROR_BADSTATE);
   queueStatus("Completed");
   ASSERT_EQ(IBM_QDMI_device_job_wait(job, 1), QDMI_SUCCESS);
-  const auto output = nlohmann::json::parse(R"({"schema_version":"v2.0","data":[
+  const auto output =
+      nlohmann::json::parse(R"({"schema_version":"v2.0","data":[
     {"results":{"meas":{"shape":[2,3,1],"data":"synthetic"},
     "measurement_flips.meas":{"shape":[2,1,1],"data":"corrections"}}}],
     "metadata":{"chunk_timing":[]}})");

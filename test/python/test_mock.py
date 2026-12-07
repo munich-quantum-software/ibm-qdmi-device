@@ -114,7 +114,7 @@ def test_unknown_fake_fails_locally() -> None:
 def test_fake_connection_overrides_select_remote_service() -> None:
     """An explicit endpoint can serve a fake-prefixed backend remotely."""
     parameters = session_parameters(backend_name="fake_lagos", base_url="http://127.0.0.1:8290")
-    assert parameters["custom1"] == "fake_lagos"
+    assert parameters["backend"] == "fake_lagos"
     assert parameters["base_url"] == "http://127.0.0.1:8290"
 
 

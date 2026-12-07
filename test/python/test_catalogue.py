@@ -58,7 +58,7 @@ def test_adapter_credential_precedence(service: Service, tmp_path: Path) -> None
                     "id": "ibm.berlin",
                     "session": {
                         "auth-file": str(key_file),
-                        "custom1": "ibm_test",
+                        "backend": "ibm_test",
                         "custom2": CRN,
                         "base-url": service.url,
                         "auth-url": service.url + "/auth",
@@ -109,7 +109,7 @@ def test_relocated_driver(device_id: str, service: Service, tmp_path: Path) -> N
     entry = next(item for item in entries if item["id"] == device_id)
     assert entry["prefix"] == "IBM"
     assert (catalogue.parent / entry["library"]).is_file()
-    backend = entry.get("session", {}).get("custom1", "ibm_test")
+    backend = entry.get("session", {}).get("backend", "ibm_test")
     service.data["configuration"]["backend_name"] = backend
     script = """
 import sys

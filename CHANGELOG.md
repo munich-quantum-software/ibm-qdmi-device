@@ -12,6 +12,7 @@ releases may include breaking changes.
 
 ### Added
 
+- ✨ Select the IBM backend through the standard QDMI session parameter
 - ✨ Report full connectivity and operation applicability through standard QDMI
   properties ([#148]) ([**@burgholzer**])
 - ✨ Expose native delays and femtosecond calibration through QDMI. The Qiskit

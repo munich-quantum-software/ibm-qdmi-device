@@ -317,7 +317,7 @@ def _server(name: str, port: int = 0) -> tuple[HTTPServer, QDMISessionParameters
         "base_url": url,
         "auth_url": url + "/auth",
         "token": runtime.token,
-        "custom1": name,
+        "backend": name,
         "custom2": _CRN,
     }
 
