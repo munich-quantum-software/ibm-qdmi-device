@@ -87,26 +87,6 @@ TEST(Configuration, RejectsUnsafeEndpointsAndInvalidSelection) {
   expectFailure([&] { (void)ibm::resolve(config); },
                 QDMI_ERROR_INVALIDARGUMENT);
 }
-TEST(Configuration, RequestTimeoutHasPortableBounds) {
-  EXPECT_EQ(ibm::parseRequestTimeout("1"), std::chrono::milliseconds{1});
-  EXPECT_EQ(ibm::parseRequestTimeout("2147483647"),
-            std::chrono::milliseconds{2147483647});
-  for (const auto* value : {
-           "",
-           "0",
-           "-1",
-           "+1",
-           " 1",
-           "1 ",
-           "1.5",
-           "1ms",
-           "2147483648",
-           "9999999999999999999999",
-       }) {
-    expectFailure([&] { static_cast<void>(ibm::parseRequestTimeout(value)); },
-                  QDMI_ERROR_INVALIDARGUMENT);
-  }
-}
 
 #ifdef _MSC_VER
 #include <cstddef>

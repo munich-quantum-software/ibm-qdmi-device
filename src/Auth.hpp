@@ -28,7 +28,6 @@
 #include <mutex>
 #include <optional>
 #include <string>
-#include <string_view>
 
 namespace ibm {
 using Clock = std::function<std::chrono::steady_clock::time_point()>;
@@ -48,8 +47,6 @@ struct Configuration {
 /// Resolve and validate a copy; unsuccessful initialization does not mutate
 /// inputs.
 Configuration resolve(Configuration configuration);
-/// Parse positive decimal milliseconds within the portable transport limit.
-std::chrono::milliseconds parseRequestTimeout(std::string_view value);
 class Auth {
 public:
   explicit Auth(

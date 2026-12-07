@@ -23,6 +23,8 @@ releases may include breaking changes.
 
 ### Changed
 
+- ♻️ Set HTTP request timeouts with the standard QDMI session parameter in
+  binary milliseconds ([#150]) ([**@burgholzer**])
 - ⬆️ Require MQT Core 4.3 or later for the Qiskit and PennyLane adapters
   ([#142]) ([**@burgholzer**])
 - 💥 Replace operation `CUSTOM2` with `QDMI_OPERATION_PROPERTY_PARAMETERDOMAIN`
@@ -176,6 +178,7 @@ _This is the initial release of the IBM QDMI Device._
 
 <!-- PR links (sorted by PR number in descending order) -->
 
+[#150]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/150
 [#148]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/148
 [#142]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/142
 [#139]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/139

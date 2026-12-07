@@ -297,10 +297,12 @@ int IBM_QDMI_device_session_set_parameter(
       destination = &session->configuration.crn;
       configured = &session->configuration.crnConfigured;
       break;
-    case IBM_QDMI_DEVICE_SESSION_PARAMETER_REQUEST_TIMEOUT:
+    case QDMI_DEVICE_SESSION_PARAMETER_REQUESTTIMEOUT:
       if (value != nullptr) {
+        const auto milliseconds = readValue<std::uint64_t>(size, value);
+        require(milliseconds > 0 && std::in_range<std::int32_t>(milliseconds));
         session->configuration.requestTimeout =
-            ibm::parseRequestTimeout(readString(size, value));
+            std::chrono::milliseconds{milliseconds};
       }
       return QDMI_SUCCESS;
     default:
