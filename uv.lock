@@ -957,8 +957,8 @@ test-metadata = [
 requires-dist = [
     { name = "ibm-qdmi", extras = ["executor"], marker = "extra == 'mock'" },
     { name = "ibm-qdmi", extras = ["qiskit"], marker = "extra == 'executor'" },
-    { name = "mqt-core", extras = ["pennylane"], marker = "extra == 'pennylane'", git = "https://github.com/munich-quantum-toolkit/core.git?rev=32bc2129a69146e61ce17199ea431e8265e2576b" },
-    { name = "mqt-core", extras = ["qiskit"], marker = "extra == 'qiskit'", git = "https://github.com/munich-quantum-toolkit/core.git?rev=32bc2129a69146e61ce17199ea431e8265e2576b" },
+    { name = "mqt-core", extras = ["pennylane"], marker = "extra == 'pennylane'", git = "https://github.com/munich-quantum-toolkit/core.git?rev=0cc3be1f8440974e422a0a7e10a0d2091ce38a49" },
+    { name = "mqt-core", extras = ["qiskit"], marker = "extra == 'qiskit'", git = "https://github.com/munich-quantum-toolkit/core.git?rev=0cc3be1f8440974e422a0a7e10a0d2091ce38a49" },
     { name = "qiskit", marker = "extra == 'qiskit'", specifier = ">=2.5" },
     { name = "qiskit-ibm-runtime", marker = "extra == 'executor'", specifier = ">=0.50,<0.53" },
 ]
@@ -971,7 +971,7 @@ build = [
 ]
 dev = [
     { name = "build", specifier = ">=1.2.2" },
-    { name = "mqt-core", extras = ["pennylane", "qiskit"], git = "https://github.com/munich-quantum-toolkit/core.git?rev=32bc2129a69146e61ce17199ea431e8265e2576b" },
+    { name = "mqt-core", extras = ["pennylane", "qiskit"], git = "https://github.com/munich-quantum-toolkit/core.git?rev=0cc3be1f8440974e422a0a7e10a0d2091ce38a49" },
     { name = "mqt-nox", specifier = "~=1.0.2" },
     { name = "nox", specifier = ">=2026.10.20" },
     { name = "pytest", specifier = ">=9.1.1" },
@@ -984,7 +984,7 @@ dev = [
 docs = [
     { name = "cmake", specifier = ">=3.28" },
     { name = "furo", specifier = ">=2025.12.19" },
-    { name = "mqt-core", extras = ["pennylane", "qiskit"], git = "https://github.com/munich-quantum-toolkit/core.git?rev=32bc2129a69146e61ce17199ea431e8265e2576b" },
+    { name = "mqt-core", extras = ["pennylane", "qiskit"], git = "https://github.com/munich-quantum-toolkit/core.git?rev=0cc3be1f8440974e422a0a7e10a0d2091ce38a49" },
     { name = "myst-nb", specifier = ">=1.4" },
     { name = "qiskit", specifier = ">=2.5" },
     { name = "qiskit-ibm-runtime", specifier = ">=0.50,<0.53" },
@@ -994,7 +994,7 @@ docs = [
     { name = "sphinx-design", specifier = ">=0.7" },
 ]
 test = [
-    { name = "mqt-core", extras = ["pennylane", "qiskit"], git = "https://github.com/munich-quantum-toolkit/core.git?rev=32bc2129a69146e61ce17199ea431e8265e2576b" },
+    { name = "mqt-core", extras = ["pennylane", "qiskit"], git = "https://github.com/munich-quantum-toolkit/core.git?rev=0cc3be1f8440974e422a0a7e10a0d2091ce38a49" },
     { name = "pytest", specifier = ">=9.1.1" },
     { name = "pytest-cov", specifier = ">=7.1" },
     { name = "pytest-xdist", specifier = ">=3.8" },
@@ -1406,7 +1406,7 @@ wheels = [
 [[package]]
 name = "mqt-core"
 version = "4.3.0.dev0"
-source = { git = "https://github.com/munich-quantum-toolkit/core.git?rev=32bc2129a69146e61ce17199ea431e8265e2576b#32bc2129a69146e61ce17199ea431e8265e2576b" }
+source = { git = "https://github.com/munich-quantum-toolkit/core.git?rev=0cc3be1f8440974e422a0a7e10a0d2091ce38a49#0cc3be1f8440974e422a0a7e10a0d2091ce38a49" }
 dependencies = [
     { name = "nanobind-backend" },
     { name = "typing-extensions" },
