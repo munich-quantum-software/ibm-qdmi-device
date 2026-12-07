@@ -23,7 +23,7 @@ import os
 from typing import TYPE_CHECKING
 
 from . import IBM_QDMI_DEVICE_ID
-from .constants import SESSION_PARAMETER_BACKEND, SESSION_PARAMETER_INSTANCE_CRN
+from .parameters import SESSION_PARAMETER_BACKEND, SESSION_PARAMETER_INSTANCE_CRN
 
 if TYPE_CHECKING:
     from mqt.core.typing import QDMISessionParameters

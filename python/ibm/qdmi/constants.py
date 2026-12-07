@@ -25,6 +25,14 @@ from typing import Final
 
 from mqt.core.qdmi import CustomProperty, ProgramFormat
 
+from .parameters import (
+    JOB_PARAMETER_DYNAMICAL_DECOUPLING,
+    JOB_PARAMETER_MAX_EXECUTION_TIME,
+    SESSION_PARAMETER_BACKEND,
+    SESSION_PARAMETER_INSTANCE_CRN,
+    SESSION_PARAMETER_REQUEST_TIMEOUT,
+)
+
 __all__ = [
     "DEVICE_PROPERTY_PAYLOAD_CAPABILITIES",
     "DEVICE_PROPERTY_TIMING",
@@ -36,21 +44,6 @@ __all__ = [
     "SESSION_PARAMETER_INSTANCE_CRN",
     "SESSION_PARAMETER_REQUEST_TIMEOUT",
 ]
-
-#: IBM backend name for the session.
-SESSION_PARAMETER_BACKEND: Final = "custom1"
-
-#: IBM Cloud instance CRN for the session.
-SESSION_PARAMETER_INSTANCE_CRN: Final = "custom2"
-
-#: HTTP request timeout as a decimal string in milliseconds.
-SESSION_PARAMETER_REQUEST_TIMEOUT: Final = "custom3"
-
-#: Maximum QPU execution time in seconds.
-JOB_PARAMETER_MAX_EXECUTION_TIME: Final = "custom1"
-
-#: JSON-encoded Sampler dynamical decoupling options.
-JOB_PARAMETER_DYNAMICAL_DECOUPLING: Final = "custom2"
 
 #: Compiler payload capabilities as JSON.
 DEVICE_PROPERTY_PAYLOAD_CAPABILITIES: Final = CustomProperty.CUSTOM3

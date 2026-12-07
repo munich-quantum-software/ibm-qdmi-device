@@ -183,8 +183,9 @@ class BlockFrameworks:
             raise AssertionError('base import loaded an optional dependency')
 sys.meta_path.insert(0, BlockFrameworks())
 from ibm import qdmi
-from ibm.qdmi import __main__, _session
-assert _session.session_parameters is not None
+from ibm.qdmi import __main__, _session, parameters
+assert _session.session_parameters(backend_name='synthetic')['custom1'] == 'synthetic'
+assert parameters.SESSION_PARAMETER_BACKEND == 'custom1'
 assert qdmi.IBM_QDMI_LIBRARY_PATH.is_file()
 assert qdmi.IBM_QDMI_CATALOG_PATH.is_file()
 assert qdmi.IBM_QDMI_INCLUDE_DIR.is_dir()

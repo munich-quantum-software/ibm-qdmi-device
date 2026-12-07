@@ -23,7 +23,7 @@ from ibm.qdmi import constants
 
 
 def test_custom_aliases() -> None:
-    """Each alias can be passed directly to the existing driver API."""
+    """Keep the original keyword keys and enum members behind the names."""
     assert constants.SESSION_PARAMETER_BACKEND == "custom1"
     assert constants.SESSION_PARAMETER_INSTANCE_CRN == "custom2"
     assert constants.SESSION_PARAMETER_REQUEST_TIMEOUT == "custom3"

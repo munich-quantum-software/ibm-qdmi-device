@@ -352,7 +352,7 @@ import json
 
 from mqt.core.qdmi import ProgramFormat
 
-from ibm.qdmi.constants import JOB_PARAMETER_DYNAMICAL_DECOUPLING
+from ibm.qdmi.parameters import JOB_PARAMETER_DYNAMICAL_DECOUPLING
 
 job = device.submit_job(
     program,
@@ -407,5 +407,6 @@ limits during compilation and native serialization, including QPY submission.
 
 Python clients can query this property with
 `DEVICE_PROPERTY_PAYLOAD_CAPABILITIES` from `ibm.qdmi.constants`. The module
-also provides names for IBM session and job parameters, timing metadata, and the
-Executor format and result.
+also provides aliases for timing metadata and Executor formats and results. Use
+`ibm.qdmi.parameters` for session and job keyword names without importing MQT
+Core.

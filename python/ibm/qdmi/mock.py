@@ -39,7 +39,7 @@ from threading import Lock, Thread
 from typing import TYPE_CHECKING, Any
 from urllib.parse import parse_qs, urlsplit
 
-from .constants import SESSION_PARAMETER_BACKEND, SESSION_PARAMETER_INSTANCE_CRN
+from .parameters import SESSION_PARAMETER_BACKEND, SESSION_PARAMETER_INSTANCE_CRN
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
