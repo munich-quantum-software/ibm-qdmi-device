@@ -51,9 +51,11 @@ def session_parameters(
         "custom1": backend_name,
         "base_url": base_url,
         "auth_url": auth_url,
-        "custom4": access_mode,
-        "custom5": storage_config,
     }
+    if access_mode is not None:
+        parameters["custom4"] = access_mode
+    if storage_config is not None:
+        parameters["custom5"] = storage_config
 
     selected = backend_name
     if selected is None and device_id == IBM_QDMI_DEVICE_ID:
