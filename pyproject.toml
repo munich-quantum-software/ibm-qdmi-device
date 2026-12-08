@@ -264,6 +264,7 @@ extend-ignore-re = [
 ]
 
 [tool.typos.default.extend-words]
+aer = "aer"
 optin = "optin"
 
 
@@ -296,6 +297,7 @@ filterwarnings = [
 ]
 log_level = "INFO"
 markers = [
+  "simulator: local Quantum System API checks (requires --simulator-url)",
   "integration: offline native ABI and loopback transport tests (run in a separate process)",
   "live: IBM metadata requests (requires --run-live)",
   "quantum: IBM QPU execution (requires --run-quantum)",
