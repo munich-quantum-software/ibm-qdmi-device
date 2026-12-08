@@ -100,7 +100,7 @@ Start Moto on `127.0.0.1:9000` and create bucket `qdmi-e2e` using access key
 checkout. Run the native ABI and framework tests in separate processes.
 
 ```console
-uvx nox -s integration_tests -- -m 'simulator and integration' --simulator-url http://127.0.0.1:8290
+uvx nox -s integration-tests -- -m 'simulator and integration' --simulator-url http://127.0.0.1:8290
 uvx nox -s tests-3.14 -- -m 'simulator and not integration' -n 0 --simulator-url http://127.0.0.1:8290
 ```
 
