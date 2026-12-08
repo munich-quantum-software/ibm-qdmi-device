@@ -1,3 +1,11 @@
+---
+file_format: mystnb
+kernelspec:
+  name: python3
+language_info:
+  name: python
+---
+
 <!-- rumdl-disable MD041 -->
 (api-status)=
 
@@ -10,8 +18,14 @@ lifecycle, sessions, metadata queries, and jobs. Supported program formats are
 OpenQASM 3, QPY, and the [Executor extension](api.md#executor-extension).
 Child-device enumeration is unsupported.
 
-The [generated QDMI declaration reference](native_api.md) describes the
-implemented device functions, types, and IBM-specific constants.
+The {doc}`C/C++ API reference <c-cpp-api>` covers the device interface. The
+[QDMI reference](https://munich-quantum-software-stack.github.io/QDMI/v1.4.0/)
+covers the client interface and shared types.
+
+<!-- rumdl-disable MD033 -->
+- <a href="cpp/include_2ibm-qdmi-device_2constants_8h.html">IBM constants</a>
+- <a href="cpp/diagnostics_8h.html">Diagnostics</a>
+<!-- rumdl-enable MD033 -->
 
 ## Session configuration
 
@@ -93,15 +107,17 @@ before initializing a session. Strings include the terminating null byte in
 changing a parameter. Successful initialization freezes configuration. Failed
 initialization leaves the session configurable and safe to free.
 
-| Parameter                                           | Value                                                                                                             |
-| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `QDMI_DEVICE_SESSION_PARAMETER_TOKEN`               | IBM IAM API key. Cloud sessions can fall back to a key file or `IBM_QUANTUM_API_KEY`.                             |
-| `QDMI_DEVICE_SESSION_PARAMETER_AUTHFILE`            | Optional UTF-8 path to a file containing only the API key.                                                        |
-| `IBM_QDMI_DEVICE_SESSION_PARAMETER_BACKEND`         | Backend name; defaults to `IBM_QUANTUM_BACKEND` for cloud sessions; aliases session `CUSTOM1`.                    |
-| `IBM_QDMI_DEVICE_SESSION_PARAMETER_INSTANCE_CRN`    | Instance CRN; defaults to `IBM_QUANTUM_INSTANCE_CRN` for cloud sessions; aliases session `CUSTOM2`.               |
-| `IBM_QDMI_DEVICE_SESSION_PARAMETER_REQUEST_TIMEOUT` | Positive decimal string of milliseconds from 1 through 2,147,483,647; default `30000`; aliases session `CUSTOM3`. |
-| `QDMI_DEVICE_SESSION_PARAMETER_BASEURL`             | Optional API root ending in `/api`, without `/v1`. Defaults from the CRN region.                                  |
-| `QDMI_DEVICE_SESSION_PARAMETER_AUTHURL`             | Optional full IAM token endpoint; defaults to `https://iam.cloud.ibm.com/identity/token`.                         |
+| Parameter                                        | Value                                                                                               |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `QDMI_DEVICE_SESSION_PARAMETER_TOKEN`            | IBM IAM API key. Cloud sessions can fall back to a key file or `IBM_QUANTUM_API_KEY`.               |
+| `QDMI_DEVICE_SESSION_PARAMETER_AUTHFILE`         | Optional UTF-8 path to a file containing only the API key.                                          |
+| `IBM_QDMI_DEVICE_SESSION_PARAMETER_BACKEND`      | Backend name; defaults to `IBM_QUANTUM_BACKEND` for cloud sessions; aliases session `CUSTOM1`.      |
+| `IBM_QDMI_DEVICE_SESSION_PARAMETER_INSTANCE_CRN` | Instance CRN; defaults to `IBM_QUANTUM_INSTANCE_CRN` for cloud sessions; aliases session `CUSTOM2`. |
+| `QDMI_DEVICE_SESSION_PARAMETER_REQUESTTIMEOUT`   | Positive `uint64_t` in milliseconds from 1 through 2,147,483,647; default `30000`.                  |
+| `QDMI_DEVICE_SESSION_PARAMETER_BASEURL`          | Optional API root ending in `/api`, without `/v1`. Defaults from the CRN region.                    |
+| `QDMI_DEVICE_SESSION_PARAMETER_AUTHURL`          | Optional full IAM token endpoint; defaults to `https://iam.cloud.ibm.com/identity/token`.           |
+
+Pass `request_timeout_ms` to the Qiskit or PennyLane adapter to set this limit.
 
 Default API roots are `https://quantum.cloud.ibm.com/api` for `us-east` and
 `https://eu-de.quantum.cloud.ibm.com/api` for `eu-de`. Other regions require an
@@ -157,6 +173,15 @@ calibration snapshot. Status and queue queries fetch current backend status.
 | Device status                | `OFFLINE` when unavailable; otherwise `BUSY` for a nonempty queue and `IDLE` for an empty queue. Missing availability is unsupported.  |
 | Queue length                 | Nonnegative number of queued jobs.                                                                                                     |
 
+`QDMI_DEVICE_PROPERTY_ISFULLYCONNECTED` reports whether the configuration
+couples every ordered pair of distinct sites.
+`QDMI_OPERATION_PROPERTY_ISAPPLICABLEEVERYWHERE` reports whether a one- or
+two-qubit gate supports every ordered tuple after excluding non-operational
+qubits and gates. When supported, `if_else` is applicable everywhere.
+Instructions inside its branches follow their own applicability constraints.
+Clients can query the coupling map and operation site tuples for ordered
+operands and calibration.
+
 Measurement calibration uses `readout_length` and `1 - readout_error` from qubit
 properties. Site-dependent duration and fidelity require a supported ordered
 site tuple. Configuration tuples take precedence over calibration tuples;
@@ -178,20 +203,11 @@ interval `dt` in seconds. When IBM reports them, `granularity`, `min_length`,
 query returns `QDMI_ERROR_NOTSUPPORTED` if the sampling interval is missing or
 any reported timing value is invalid.
 
-Advertised `rzz` operations expose their inclusive angle interval `[0, pi/2]` in
-radians through `IBM_QDMI_OPERATION_PROPERTY_MQT_PARAMETERS`
-(`QDMI_OPERATION_PROPERTY_CUSTOM2`). The null-terminated UTF-8 JSON is:
-
-```json
-{
-  "schema": "mqt.operation-parameters.v1",
-  "alternatives": [{"bounds": [[0, 1.5707963267948966]]}]
-}
-```
-
-This experimental contract is shared with MQT Core and is not a standard QDMI
-property. Other operations, including unrestricted `rx`, return
-`QDMI_ERROR_NOTSUPPORTED`. The inclusive interval follows the
+Query `QDMI_OPERATION_PROPERTY_PARAMETERDOMAIN` for the angles a native gate
+supports. When the backend advertises fractional RZZ, it supports angles from 0
+to π/2 radians, inclusive. For other operations, the query returns
+`QDMI_ERROR_NOTSUPPORTED` and clients treat their numeric parameters as
+unrestricted. See the
 [IBM Runtime SDK's angle bounds](https://github.com/Qiskit/qiskit-ibm-runtime/blob/0.50.0/qiskit_ibm_runtime/utils/backend_converter.py).
 
 Queries honor the QDMI size-query contract. Insufficient output buffers and
@@ -306,7 +322,9 @@ validate instructions and the remaining file contents.
 The device handles compression and base64 encoding. Retrieval restores the raw
 QPY bytes; `job_get_program` reports their exact size. For an open `device`:
 
-```python
+```{code-cell} ipython3
+:tags: [skip-execution]
+
 from pathlib import Path
 from mqt.core.qdmi import ProgramFormat
 
@@ -400,7 +418,9 @@ method. This example assumes an authenticated IBM `device` and a native, bound
 OpenQASM 3 `program`. Submission creates a paid job and requires an authorized
 backend and budget:
 
-```python
+```{code-cell} ipython3
+:tags: [skip-execution]
+
 import json
 
 from mqt.core.qdmi import ProgramFormat

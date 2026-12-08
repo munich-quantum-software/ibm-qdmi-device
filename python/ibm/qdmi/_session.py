@@ -36,6 +36,7 @@ def session_parameters(
     instance_crn: str | None = None,
     base_url: str | None = None,
     auth_url: str | None = None,
+    request_timeout_ms: int | None = None,
     access_mode: str | None = None,
     storage_config: str | None = None,
 ) -> QDMISessionParameters:
@@ -50,11 +51,9 @@ def session_parameters(
         "custom1": backend_name,
         "base_url": base_url,
         "auth_url": auth_url,
+        "custom4": access_mode,
+        "custom5": storage_config,
     }
-    if access_mode is not None:
-        parameters["custom4"] = access_mode
-    if storage_config is not None:
-        parameters["custom5"] = storage_config
 
     selected = backend_name
     if selected is None and device_id == IBM_QDMI_DEVICE_ID:
@@ -63,5 +62,6 @@ def session_parameters(
     if selected is not None and selected.startswith("fake_") and not remote:
         from .mock import connection  # ruff: ignore[import-outside-top-level]
 
-        return connection(selected)
+        parameters = connection(selected)
+    parameters["request_timeout_ms"] = request_timeout_ms
     return parameters

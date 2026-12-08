@@ -136,7 +136,7 @@ class Native:
             self.job_free(handle)
 
     @contextmanager
-    def session(self, parameters: Mapping[int, str]) -> Generator[ctypes.c_void_p, None, None]:
+    def session(self, parameters: Mapping[int, str | ctypes.c_uint64]) -> Generator[ctypes.c_void_p, None, None]:
         """Allocate and configure a session; always free it afterward.
 
         Yields:
@@ -145,9 +145,13 @@ class Native:
         handle = ctypes.c_void_p()
         check(self.alloc(ctypes.byref(handle)), "session allocation")
         try:
-            for parameter, text in parameters.items():
-                encoded = text.encode()
-                check(self.set(handle, parameter, len(encoded) + 1, encoded), "session configuration")
+            for parameter, value in parameters.items():
+                if isinstance(value, str):
+                    encoded = value.encode()
+                    status = self.set(handle, parameter, len(encoded) + 1, encoded)
+                else:
+                    status = self.set(handle, parameter, ctypes.sizeof(value), ctypes.byref(value))
+                check(status, "session configuration")
             yield handle
         finally:
             self.free(handle)

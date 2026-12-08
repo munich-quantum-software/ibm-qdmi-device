@@ -34,7 +34,8 @@ installer builds the source distribution, which requires the
 
 The `ibm-qdmi` distribution installs the `ibm.qdmi` namespace. Its `data/`
 directory contains the native runtime and development components. The package
-includes typing metadata and exposes `ibm.qdmi.__version__`. See the
+includes typing metadata. Read the installed version with
+`importlib.metadata.version("ibm-qdmi")`. See the
 [Python package guide](python_package.md) for installed paths and CLI options.
 
 ## Native package
@@ -74,6 +75,13 @@ prefix. Headers use the `ibm_qdmi/` include directory.
 The exported target carries `QDMI_DEVICE_ID`, `QDMI_DEVICE_PREFIX`, and
 `QDMI_MANIFEST_NAME` properties. See the [usage guide](api.md) for the supported
 interface and a query example.
+
+To read the parameter domains of native gates from a C++ client, use MQT Core
+4.3 or later:
+
+```cmake
+find_package(mqt-core 4.3 CONFIG REQUIRED COMPONENTS Development)
+```
 
 To build and install the Python package and its extras from the checkout instead
 of PyPI:

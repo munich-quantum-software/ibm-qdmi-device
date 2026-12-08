@@ -6,7 +6,7 @@ If you need help using IBM QDMI Device, ask in the
 Before reporting a problem:
 
 1. Consult the
-   [usage guide](https://ibm-qdmi-device.readthedocs.io/en/latest/api.html) for
+   [usage guide](https://ibm-qdmi-device.readthedocs.io/latest/api.html) for
    supported operations and hardware validation status.
 2. Search existing issues for the same problem.
 3. Create a minimal reproducible example.

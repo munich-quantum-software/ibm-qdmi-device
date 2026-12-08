@@ -35,7 +35,7 @@ pytestmark = [pytest.mark.integration, pytest.mark.simulator]
 
 
 @pytest.fixture
-def simulator_parameters(pytestconfig: pytest.Config, simulator_storage_file: Path) -> dict[int, str]:
+def simulator_parameters(pytestconfig: pytest.Config, simulator_storage_file: Path) -> dict[int, str | ctypes.c_uint64]:
     """Configure explicit simulator endpoints and synthetic IAM credentials.
 
     Returns:
@@ -46,15 +46,15 @@ def simulator_parameters(pytestconfig: pytest.Config, simulator_storage_file: Pa
         0: url,
         1: "synthetic-key",
         3: url + "/identity/token",
+        7: ctypes.c_uint64(5000),
         999999995: "fake_lagos",
         999999996: "crn:v1:local:qsa_sim",
-        999999997: "5000",
         999999998: "quantum-system",
         999999999: str(simulator_storage_file),
     }
 
 
-def test_simulator_metadata(native: Native, simulator_parameters: dict[int, str]) -> None:
+def test_simulator_metadata(native: Native, simulator_parameters: dict[int, str | ctypes.c_uint64]) -> None:
     """Real IAM and backend responses satisfy the QDMI snapshot contracts."""
     with native.session(simulator_parameters) as session:
         check(native.init(session), "simulator session initialization")
@@ -71,13 +71,17 @@ def test_simulator_metadata(native: Native, simulator_parameters: dict[int, str]
         assert number(partial(signatures["rz"], 2), "rz parameter count") == 1
 
 
-def test_simulator_rejects_invalid_api_key(native: Native, simulator_parameters: dict[int, str]) -> None:
+def test_simulator_rejects_invalid_api_key(
+    native: Native, simulator_parameters: dict[int, str | ctypes.c_uint64]
+) -> None:
     """The simulator's IAM rejection maps to QDMI permission denied."""
     with native.session({**simulator_parameters, 1: "invalid-synthetic-key"}) as session:
         assert native.init(session) == -8
 
 
-def test_simulator_sampling_and_retrieval(native: Native, simulator_parameters: dict[int, str]) -> None:
+def test_simulator_sampling_and_retrieval(
+    native: Native, simulator_parameters: dict[int, str | ctypes.c_uint64]
+) -> None:
     """Run a batch through S3 and retrieve it from an independent native session."""
     sources = [
         (

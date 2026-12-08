@@ -38,11 +38,6 @@
 #define IBM_QDMI_DEVICE_SESSION_PARAMETER_INSTANCE_CRN                         \
   QDMI_DEVICE_SESSION_PARAMETER_CUSTOM2
 
-/// Positive decimal-string HTTP timeout in milliseconds (1..2147483647).
-/// The default is 30000; a shorter job-wait deadline takes precedence.
-#define IBM_QDMI_DEVICE_SESSION_PARAMETER_REQUEST_TIMEOUT                      \
-  QDMI_DEVICE_SESSION_PARAMETER_CUSTOM3
-
 /// Null-terminated access mode: cloud (default) or quantum-system.
 #define IBM_QDMI_DEVICE_SESSION_PARAMETER_ACCESS_MODE                          \
   QDMI_DEVICE_SESSION_PARAMETER_CUSTOM4
@@ -54,13 +49,6 @@
 /// May include granularity, min_length, pulse_alignment, and acquire_alignment
 /// in samples. Returns QDMI_ERROR_NOTSUPPORTED when timing is unavailable.
 #define IBM_QDMI_DEVICE_PROPERTY_TIMING QDMI_DEVICE_PROPERTY_CUSTOM4
-
-/// Null-terminated UTF-8 JSON with schema mqt.operation-parameters.v1.
-/// Advertised RZZ gates report alternatives: [{bounds: [[0, pi/2]]}] in
-/// radians, with inclusive bounds. Other operations return NOTSUPPORTED.
-/// This experimental custom-property contract is not part of standard QDMI.
-#define IBM_QDMI_OPERATION_PROPERTY_MQT_PARAMETERS                             \
-  QDMI_OPERATION_PROPERTY_CUSTOM2
 
 /// Maximum QPU execution time in seconds (uint64_t, 1..10800); default: 60.
 #define IBM_QDMI_DEVICE_JOB_PARAMETER_MAX_EXECUTION_TIME                       \

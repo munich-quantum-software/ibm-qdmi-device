@@ -4,10 +4,12 @@ on:
     branches:
       - main
   pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
   merge_group:
   workflow_dispatch:
+
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 permissions:
@@ -16,15 +18,26 @@ permissions:
 jobs:
   change-detection:
     name: 🔍 Change
-    uses: munich-quantum-toolkit/workflows/.github/workflows/reusable-change-detection.yml@4e380c0bb1774aa8b9dd53194f4a7f6575cc3d42 # v2.5.10
+    uses: munich-quantum-toolkit/workflows/.github/workflows/reusable-change-detection.yml@ffe0f2765a034310f50e3e17715e744daf9789b1 # v3.0.0
     with:
-      additional-cpp-files: |
-        .github/workflows/cpp-*.yml
-        .github/workflows/live-tests.yml
-      additional-python-files: |
-        .github/workflows/quantum-system-simulator.yml
-        .github/workflows/live-tests.yml
-        test/fixtures/**
+      additional-cpp-files: >-
+        [".github/workflows/cpp-*.yml", ".github/workflows/live-tests.yml"]
+      additional-python-files: >-
+        [".github/workflows/live-tests.yml", ".github/workflows/quantum-system-simulator.yml", "test/fixtures/**"]
+    permissions:
+      pull-requests: read
+
+  docs:
+    name: 📚 Docs
+    needs: change-detection
+    if: fromJSON(needs.change-detection.outputs.run-docs)
+    uses: munich-quantum-toolkit/workflows/.github/workflows/reusable-docs.yml@ffe0f2765a034310f50e3e17715e744daf9789b1 # v3.0.0
+    with:
+      apt-packages: doxygen libcurl4-openssl-dev
+    permissions:
+      actions: read # Shared publisher downloads docs artifacts
+      contents: read
+      pull-requests: read # Shared publisher verifies preview commits
 
   cpp-tests-ubuntu:
     name: 🇨 Test 🐧
@@ -36,15 +49,10 @@ jobs:
         runs-on:
           - ubuntu-26.04
           - ubuntu-26.04-arm
-        preset:
-          - release
-        include:
-          - runs-on: ubuntu-26.04
-            preset: debug
-    uses: munich-quantum-toolkit/workflows/.github/workflows/reusable-cpp-tests-ubuntu.yml@4e380c0bb1774aa8b9dd53194f4a7f6575cc3d42 # v2.5.10
+    uses: munich-quantum-toolkit/workflows/.github/workflows/reusable-cpp-tests-ubuntu.yml@ffe0f2765a034310f50e3e17715e744daf9789b1 # v3.0.0
     with:
       runs-on: ${{ matrix.runs-on }}
-      preset-name: ${{ matrix.preset }}
+      preset-name: release
 
   cpp-tests-macos:
     name: 🇨 Test 🍎
@@ -60,7 +68,7 @@ jobs:
         include:
           - runs-on: macos-26
             preset: debug
-    uses: munich-quantum-toolkit/workflows/.github/workflows/reusable-cpp-tests-macos.yml@4e380c0bb1774aa8b9dd53194f4a7f6575cc3d42 # v2.5.10
+    uses: munich-quantum-toolkit/workflows/.github/workflows/reusable-cpp-tests-macos.yml@ffe0f2765a034310f50e3e17715e744daf9789b1 # v3.0.0
     with:
       runs-on: ${{ matrix.runs-on }}
       preset-name: ${{ matrix.preset }}
@@ -80,95 +88,33 @@ jobs:
         include:
           - runs-on: windows-2025
             preset: debug
-    uses: munich-quantum-toolkit/workflows/.github/workflows/reusable-cpp-tests-windows.yml@4e380c0bb1774aa8b9dd53194f4a7f6575cc3d42 # v2.5.10
+    uses: munich-quantum-toolkit/workflows/.github/workflows/reusable-cpp-tests-windows.yml@ffe0f2765a034310f50e3e17715e744daf9789b1 # v3.0.0
     with:
       runs-on: ${{ matrix.runs-on }}
       preset-name: ${{ matrix.preset }}
-
-  cpp-sanitizers:
-    name: 🇨 Sanitizers
-    needs: change-detection
-    if: fromJSON(needs.change-detection.outputs.run-cpp-tests)
-    uses: munich-quantum-toolkit/workflows/.github/workflows/reusable-cpp-tests-ubuntu.yml@4e380c0bb1774aa8b9dd53194f4a7f6575cc3d42 # v2.5.10
-    with:
-      runs-on: ubuntu-26.04
-      preset-name: sanitizers
 
   cpp-coverage:
     name: 🇨 Coverage
     needs: change-detection
     if: fromJSON(needs.change-detection.outputs.run-cpp-tests) || fromJSON(needs.change-detection.outputs.run-python-tests)
-    permissions:
-      contents: read
-      id-token: write
     uses: $/.github/workflows/cpp-coverage.yml
-
-  cpp-linter:
-    name: 🇨 Lint
-    needs: change-detection
-    if: fromJSON(needs.change-detection.outputs.run-cpp-linter)
-    permissions:
-      contents: read
-      pull-requests: write
-    uses: munich-quantum-toolkit/workflows/.github/workflows/reusable-cpp-linter.yml@4e380c0bb1774aa8b9dd53194f4a7f6575cc3d42 # v2.5.10
-    with:
-      clang-version: 23
-      files-changed-only: true
-      cpp-linter-extra-args: "-Wunused-template"
-
-  python-tests:
-    name: 🐍 Test
-    needs: change-detection
-    if: fromJSON(needs.change-detection.outputs.run-python-tests)
-    uses: munich-quantum-toolkit/workflows/.github/workflows/reusable-python-tests.yml@4e380c0bb1774aa8b9dd53194f4a7f6575cc3d42 # v2.5.10
-    with:
-      runs-on: ubuntu-26.04
-      sessions: '["tests", "minimums", "integration_tests"]'
-      draft-sessions: '["tests-3.15", "minimums-3.15", "integration_tests"]'
-
-  python-coverage:
-    name: 🐍 Coverage
-    needs: python-tests
     permissions:
       contents: read
       id-token: write
-    uses: munich-quantum-toolkit/workflows/.github/workflows/reusable-python-coverage.yml@4e380c0bb1774aa8b9dd53194f4a7f6575cc3d42 # v2.5.10
 
-  python-linter:
-    name: 🐍 Lint
-    needs: change-detection
-    if: fromJSON(needs.change-detection.outputs.run-python-linter)
-    uses: munich-quantum-toolkit/workflows/.github/workflows/reusable-python-linter.yml@4e380c0bb1774aa8b9dd53194f4a7f6575cc3d42 # v2.5.10
-    with:
-      enable-ty: true
-      enable-mypy: false
-
-  cpp-install-tests:
-    name: 📦 C++ installation
+  cpp-sanitizers:
+    name: 🇨 Sanitizers
     needs: change-detection
     if: fromJSON(needs.change-detection.outputs.run-cpp-tests)
-    strategy:
-      fail-fast: false
-      matrix:
-        runs-on:
-          - ubuntu-26.04
-          - ubuntu-26.04-arm
-          - macos-26
-          - windows-2025
-    uses: $/.github/workflows/cpp-install-tests.yml
+    uses: munich-quantum-toolkit/workflows/.github/workflows/reusable-cpp-tests-ubuntu.yml@ffe0f2765a034310f50e3e17715e744daf9789b1 # v3.0.0
     with:
-      runs-on: ${{ matrix.runs-on }}
+      runs-on: ubuntu-26.04
+      preset-name: sanitizers
 
-  build-sdist:
-    name: 🚀 CD
+  cpp-install-tests:
+    name: 🇨 Installation
     needs: change-detection
-    if: fromJSON(needs.change-detection.outputs.run-python-tests) || fromJSON(needs.change-detection.outputs.run-cd)
-    uses: munich-quantum-toolkit/workflows/.github/workflows/reusable-python-packaging-sdist.yml@4e380c0bb1774aa8b9dd53194f4a7f6575cc3d42 # v2.5.10
-
-  build-wheel:
-    name: 🚀 CD
-    needs: change-detection
-    if: fromJSON(needs.change-detection.outputs.run-python-tests) || fromJSON(needs.change-detection.outputs.run-cd)
+    if: fromJSON(needs.change-detection.outputs.run-cpp-tests)
     strategy:
       fail-fast: false
       matrix:
@@ -178,9 +124,57 @@ jobs:
           - macos-26
           - windows-2025
           - windows-11-arm
-    uses: munich-quantum-toolkit/workflows/.github/workflows/reusable-python-packaging-wheel-cibuildwheel.yml@4e380c0bb1774aa8b9dd53194f4a7f6575cc3d42 # v2.5.10
+    uses: munich-quantum-toolkit/workflows/.github/workflows/reusable-cpp-install-tests.yml@ffe0f2765a034310f50e3e17715e744daf9789b1 # v3.0.0
     with:
+      apt-packages: libssl-dev zlib1g-dev
       runs-on: ${{ matrix.runs-on }}
+
+  cpp-linter:
+    name: 🇨 Lint
+    needs: change-detection
+    if: fromJSON(needs.change-detection.outputs.run-cpp-linter)
+    uses: munich-quantum-toolkit/workflows/.github/workflows/reusable-cpp-linter.yml@ffe0f2765a034310f50e3e17715e744daf9789b1 # v3.0.0
+    with:
+      clang-version: 23
+      files-changed-only: true
+      cpp-linter-extra-args: "-Wunused-template"
+    permissions:
+      contents: read
+      pull-requests: write
+
+  python-tests:
+    name: 🐍 Test
+    needs: change-detection
+    if: fromJSON(needs.change-detection.outputs.run-python-tests)
+    uses: munich-quantum-toolkit/workflows/.github/workflows/reusable-python-tests.yml@ffe0f2765a034310f50e3e17715e744daf9789b1 # v3.0.0
+    with:
+      runs-on: ubuntu-26.04
+      sessions: '["tests", "minimums", "integration-tests"]'
+      draft-sessions: '["tests-3.15", "minimums-3.15", "integration-tests"]'
+
+  python-coverage:
+    name: 🐍 Coverage
+    needs: [change-detection, python-tests]
+    if: fromJSON(needs.change-detection.outputs.run-python-tests)
+    uses: munich-quantum-toolkit/workflows/.github/workflows/reusable-python-coverage.yml@ffe0f2765a034310f50e3e17715e744daf9789b1 # v3.0.0
+    permissions:
+      contents: read
+      id-token: write
+
+  python-linter:
+    name: 🐍 Lint
+    needs: change-detection
+    if: fromJSON(needs.change-detection.outputs.run-python-linter)
+    uses: munich-quantum-toolkit/workflows/.github/workflows/reusable-python-linter.yml@ffe0f2765a034310f50e3e17715e744daf9789b1 # v3.0.0
+    with:
+      enable-ty: true
+      enable-mypy: false
+
+  packaging:
+    name: 🐍 Packaging
+    needs: change-detection
+    if: fromJSON(needs.change-detection.outputs.run-python-tests) || fromJSON(needs.change-detection.outputs.run-cd)
+    uses: munich-quantum-toolkit/workflows/.github/workflows/reusable-python-packaging-cibuildwheel.yml@ffe0f2765a034310f50e3e17715e744daf9789b1 # v3.0.0
 
   live-tests:
     name: ☁️ Live tests
@@ -208,41 +202,46 @@ jobs:
 
   simulator:
     name: Quantum System simulator
-    needs: build-wheel
+    needs: packaging
     uses: $/.github/workflows/quantum-system-simulator.yml
 
+  # this job does nothing and is only used for branch protection
   required-checks-pass:
     name: 🚦 Check
+    if: always()
     needs:
       - change-detection
+      - docs
       - cpp-tests-ubuntu
       - cpp-tests-macos
       - cpp-tests-windows
-      - cpp-sanitizers
       - cpp-coverage
+      - cpp-sanitizers
+      - cpp-install-tests
       - cpp-linter
       - python-tests
       - python-coverage
       - python-linter
-      - cpp-install-tests
-      - build-sdist
-      - build-wheel
+      - packaging
       - simulator
       - live-tests
-    if: always()
     runs-on: ubuntu-slim
     steps:
-      - uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # v1.3.0
+      - name: Decide whether the needed jobs succeeded or failed
+        uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # v1.3.0
         with:
           allowed-skips: >-
             ${{
-              !fromJSON(needs.change-detection.outputs.run-cpp-tests)
-              && 'cpp-tests-ubuntu,cpp-tests-macos,cpp-tests-windows,cpp-sanitizers,cpp-install-tests,' || ''
+              !fromJSON(needs.change-detection.outputs.run-docs)
+              && 'docs,' || ''
             }}
             ${{
               !fromJSON(needs.change-detection.outputs.run-cpp-tests)
-              && !fromJSON(needs.change-detection.outputs.run-python-tests)
-              && 'cpp-coverage,' || ''
+              && format(
+                'cpp-tests-ubuntu, cpp-tests-macos, cpp-tests-windows,{0} cpp-sanitizers, cpp-install-tests,',
+                !fromJSON(needs.change-detection.outputs.run-python-tests) && ' cpp-coverage,' || ''
+              )
+              || ''
             }}
             ${{
               !fromJSON(needs.change-detection.outputs.run-cpp-linter)
@@ -250,7 +249,7 @@ jobs:
             }}
             ${{
               !fromJSON(needs.change-detection.outputs.run-python-tests)
-              && 'python-tests,python-coverage,' || ''
+              && 'python-tests, python-coverage,' || ''
             }}
             ${{
               !fromJSON(needs.change-detection.outputs.run-python-linter)
@@ -259,7 +258,7 @@ jobs:
             ${{
               !fromJSON(needs.change-detection.outputs.run-python-tests)
               && !fromJSON(needs.change-detection.outputs.run-cd)
-              && 'build-sdist,build-wheel,simulator,' || ''
+              && 'packaging, simulator,' || ''
             }}
             ${{
               (

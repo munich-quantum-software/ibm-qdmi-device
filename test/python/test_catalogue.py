@@ -22,6 +22,7 @@
 
 from __future__ import annotations
 
+import importlib.metadata
 import json
 import os
 import shutil
@@ -55,7 +56,9 @@ def test_quantum_system_session_parameters() -> None:
         auth_url="http://127.0.0.1:8290/identity/token",
         access_mode="quantum-system",
         storage_config="storage.json",
+        request_timeout_ms=5000,
     )
+    assert result["request_timeout_ms"] == 5000
     assert result["custom4"] == "quantum-system"
     assert result["custom5"] == "storage.json"
     assert result["custom1"] == "fake_lagos"
@@ -186,7 +189,7 @@ def test_installed_cli_entry_points() -> None:
     assert executable.is_file()
     for command in ([sys.executable, "-m", "ibm.qdmi"], [str(executable)]):
         result = subprocess.run([*command, "--version"], check=True, capture_output=True, text=True, timeout=10)
-        assert result.stdout.strip() == qdmi.__version__
+        assert result.stdout.strip() == importlib.metadata.version("ibm-qdmi")
 
 
 def test_import_needs_no_optional_dependencies() -> None:

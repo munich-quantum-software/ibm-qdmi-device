@@ -29,7 +29,6 @@
 
 #include <algorithm>
 #include <cctype>
-#include <charconv>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -42,8 +41,6 @@
 #include <memory>
 #include <mutex>
 #include <string>
-#include <string_view>
-#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -105,17 +102,6 @@ std::string readApiKey(const std::string& path) {
   return key;
 }
 } // namespace
-
-std::chrono::milliseconds parseRequestTimeout(std::string_view value) {
-  std::int32_t milliseconds = 0;
-  const auto [end, error] =
-      std::from_chars(value.data(), value.data() + value.size(), milliseconds);
-  if (error != std::errc{} || end != value.data() + value.size() ||
-      milliseconds <= 0) {
-    throw Failure{QDMI_ERROR_INVALIDARGUMENT};
-  }
-  return std::chrono::milliseconds{milliseconds};
-}
 
 Configuration resolve(Configuration configuration) {
   const bool system = configuration.accessMode == "quantum-system";

@@ -31,6 +31,7 @@
 #include "nlohmann/json_fwd.hpp"
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -38,6 +39,7 @@
 #include <memory>
 #include <mutex>
 #include <new>
+#include <numbers>
 #include <optional>
 #include <span>
 #include <string>
@@ -203,6 +205,10 @@ std::string resource(const IBM_QDMI_Device_Session_impl_d& session,
                      const std::string& suffix) {
   return "/v1/backends/" + session.configuration.backend + "/" + suffix;
 }
+// The parser validates and deduplicates ordered pairs before counting them.
+bool coversAllPairs(std::size_t sites, std::size_t pairs) {
+  return sites <= 1 || pairs / sites == sites - 1;
+}
 std::size_t siteIndex(const IBM_QDMI_Device_Session_impl_d& session,
                       IBM_QDMI_Site site) {
   const auto found = std::ranges::find_if(
@@ -300,10 +306,12 @@ int IBM_QDMI_device_session_set_parameter(
       destination = &session->configuration.crn;
       configured = &session->configuration.crnConfigured;
       break;
-    case IBM_QDMI_DEVICE_SESSION_PARAMETER_REQUEST_TIMEOUT:
+    case QDMI_DEVICE_SESSION_PARAMETER_REQUESTTIMEOUT:
       if (value != nullptr) {
+        const auto milliseconds = readValue<std::uint64_t>(size, value);
+        require(milliseconds > 0 && std::in_range<std::int32_t>(milliseconds));
         session->configuration.requestTimeout =
-            ibm::parseRequestTimeout(readString(size, value));
+            std::chrono::milliseconds{milliseconds};
       }
       return QDMI_SUCCESS;
     default:
@@ -419,6 +427,10 @@ int IBM_QDMI_device_session_query_device_property(
       }
       return copyList(operations, size, value, sizeRet);
     }
+    case QDMI_DEVICE_PROPERTY_ISFULLYCONNECTED:
+      return copyValue(
+          coversAllPairs(metadata.sites.size(), metadata.coupling.size()), size,
+          value, sizeRet);
     case QDMI_DEVICE_PROPERTY_COUPLINGMAP: {
       std::vector<IBM_QDMI_Site> coupling;
       for (const auto& sites : metadata.coupling) {
@@ -770,13 +782,23 @@ int IBM_QDMI_device_session_query_operation_property(
       return copyOptional(data.arity, size, value, sizeRet);
     case QDMI_OPERATION_PROPERTY_PARAMETERSNUM:
       return copyOptional(data.parameters, size, value, sizeRet);
-    case IBM_QDMI_OPERATION_PROPERTY_MQT_PARAMETERS:
+    case QDMI_OPERATION_PROPERTY_PARAMETERDOMAIN: {
       require(data.name == "rzz" && data.parameters == 1,
               QDMI_ERROR_NOTSUPPORTED);
-      return copyString(
-          R"({"schema":"mqt.operation-parameters.v1","alternatives":)"
-          R"([{"bounds":[[0,1.5707963267948966]]}]})",
-          size, value, sizeRet);
+      constexpr std::array domain{0.0, std::numbers::pi / 2};
+      return copyBytes(domain.data(), sizeof(domain), size, value, sizeRet);
+    }
+    case QDMI_OPERATION_PROPERTY_ISAPPLICABLEEVERYWHERE:
+      if (data.name == "if_else") {
+        return copyValue(true, size, value, sizeRet);
+      }
+      if (data.arity == 1) {
+        return copyValue(data.sites.size() == session->sites.size(), size,
+                         value, sizeRet);
+      }
+      require(data.arity == 2, QDMI_ERROR_NOTSUPPORTED);
+      return copyValue(coversAllPairs(session->sites.size(), data.sites.size()),
+                       size, value, sizeRet);
     case QDMI_OPERATION_PROPERTY_SITES: {
       require(!data.sites.empty(), QDMI_ERROR_NOTSUPPORTED);
       std::vector<IBM_QDMI_Site> supported;

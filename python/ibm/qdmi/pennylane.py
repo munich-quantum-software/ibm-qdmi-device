@@ -53,6 +53,7 @@ class IBMDevice(QDMIDevice):
         instance_crn: Instance CRN; defaults to ``IBM_QUANTUM_INSTANCE_CRN``.
         base_url: Trusted API endpoint override, principally for loopback tests.
         auth_url: Trusted IAM endpoint override, principally for loopback tests.
+        request_timeout_ms: Timeout in milliseconds for each transport request.
         access_mode: cloud (default) or quantum-system.
         storage_config: Path to the Quantum System S3 configuration file.
         job_parameters: Native QDMI custom job parameters.
@@ -71,6 +72,7 @@ class IBMDevice(QDMIDevice):
         instance_crn: str | None = None,
         base_url: str | None = None,
         auth_url: str | None = None,
+        request_timeout_ms: int | None = None,
         access_mode: str | None = None,
         storage_config: str | None = None,
         job_parameters: QDMIJobParameters | None = None,
@@ -90,6 +92,7 @@ class IBMDevice(QDMIDevice):
                     instance_crn,
                     base_url,
                     auth_url,
+                    request_timeout_ms,
                     access_mode,
                     storage_config,
                 )
@@ -110,6 +113,7 @@ class IBMDevice(QDMIDevice):
                 instance_crn=instance_crn,
                 base_url=base_url,
                 auth_url=auth_url,
+                request_timeout_ms=request_timeout_ms,
                 access_mode=access_mode,
                 storage_config=storage_config,
             )

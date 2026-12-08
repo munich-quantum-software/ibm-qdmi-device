@@ -20,13 +20,13 @@
 from __future__ import annotations
 
 import argparse
+import importlib.metadata
 
 from . import (
     IBM_QDMI_CATALOG_PATH,
     IBM_QDMI_CMAKE_DIR,
     IBM_QDMI_INCLUDE_DIR,
     IBM_QDMI_LIBRARY_PATH,
-    __version__,
 )
 
 
@@ -34,7 +34,7 @@ def main() -> None:
     """Print the selected installed path or package version."""
     parser = argparse.ArgumentParser(prog="ibm-qdmi", description=__doc__)
     options = parser.add_mutually_exclusive_group()
-    options.add_argument("--version", action="version", version=__version__)
+    options.add_argument("--version", action="version", version=importlib.metadata.version("ibm-qdmi"))
     for option, path in (
         ("include_dir", IBM_QDMI_INCLUDE_DIR),
         ("cmake_dir", IBM_QDMI_CMAKE_DIR),

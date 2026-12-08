@@ -66,6 +66,7 @@ class IBMBackend(QDMIBackend):
         instance_crn: Instance CRN; defaults to ``IBM_QUANTUM_INSTANCE_CRN``.
         base_url: Trusted API endpoint override, principally for loopback tests.
         auth_url: Trusted IAM endpoint override, principally for loopback tests.
+        request_timeout_ms: Timeout in milliseconds for each transport request.
         access_mode: cloud (default) or quantum-system.
         storage_config: Path to the Quantum System S3 configuration file.
     """
@@ -81,6 +82,7 @@ class IBMBackend(QDMIBackend):
         instance_crn: str | None = None,
         base_url: str | None = None,
         auth_url: str | None = None,
+        request_timeout_ms: int | None = None,
         access_mode: str | None = None,
         storage_config: str | None = None,
     ) -> None:
@@ -100,13 +102,23 @@ class IBMBackend(QDMIBackend):
                     instance_crn=instance_crn,
                     base_url=base_url,
                     auth_url=auth_url,
+                    request_timeout_ms=request_timeout_ms,
                     access_mode=access_mode,
                     storage_config=storage_config,
                 ),
             )
         elif any(
             value is not None
-            for value in (backend_name, api_key, instance_crn, base_url, auth_url, access_mode, storage_config)
+            for value in (
+                backend_name,
+                api_key,
+                instance_crn,
+                base_url,
+                auth_url,
+                request_timeout_ms,
+                access_mode,
+                storage_config,
+            )
         ):
             msg = "An already-open device is exclusive with connection overrides."
             raise ValueError(msg)
@@ -190,7 +202,7 @@ class IBMBackend(QDMIBackend):
     def run(
         self,
         run_input: QuantumCircuit | CompiledProgram | Iterable[QuantumCircuit | CompiledProgram],
-        parameter_values: Sequence[ParametersType] | None = None,
+        parameter_values: Sequence[ParametersType | None] | None = None,
         **options: Any,  # ruff: ignore[any-type]
     ) -> QDMIJob:
         """Submit validated circuits through the shared job and result adapter.

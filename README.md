@@ -25,12 +25,12 @@ authentication, calibration queries, and the job lifecycle. It submits OpenQASM
 PennyLane integrations use the same native interface.
 
 Use
-[MQT Core's QDMI guides](https://mqt.readthedocs.io/projects/core/en/latest/qdmi/)
+[MQT Core's QDMI guides](https://mqt.readthedocs.io/projects/core/latest/qdmi/)
 for application workflows and local simulation. This documentation covers IBM
 configuration and device behavior.
 
 <p align="center">
-  <a href="https://ibm-qdmi-device.readthedocs.io/en/latest/">
+  <a href="https://ibm-qdmi-device.readthedocs.io/latest/">
     <img width="30%" src="https://img.shields.io/badge/documentation-blue?style=for-the-badge&logo=read%20the%20docs" alt="Documentation">
   </a>
 </p>
@@ -53,7 +53,7 @@ Prebuilt wheels are available for Linux (x86_64, aarch64), macOS (arm64), and
 Windows (x86_64, ARM64). They bundle the native library, headers, and CMake
 package configuration. To build from source or install the native library for
 C++ projects with CMake, follow the
-[installation guide](https://ibm-qdmi-device.readthedocs.io/en/latest/installation.html).
+[installation guide](https://ibm-qdmi-device.readthedocs.io/latest/installation.html).
 
 Use
 [.env.example](https://github.com/munich-quantum-software/ibm-qdmi-device/blob/main/.env.example)
@@ -63,20 +63,20 @@ through the process environment or a secret manager; the device does not load
 
 ## Where to Start
 
-| I want to…                                   | Guide                                                                                    |
-| :------------------------------------------- | :--------------------------------------------------------------------------------------- |
-| Run circuits from **Python / Qiskit**        | [Qiskit Integration](https://ibm-qdmi-device.readthedocs.io/en/latest/qiskit.html)       |
-| Execute **PennyLane** QNodes                 | [PennyLane Integration](https://ibm-qdmi-device.readthedocs.io/en/latest/pennylane.html) |
-| Coordinate workloads with Slurm              | [MQSC Orchestrator](https://github.com/munich-quantum-software/orchestrator)             |
-| Integrate the **C++ library** directly       | [Usage Guide](https://ibm-qdmi-device.readthedocs.io/en/latest/api.html)                 |
-| Understand the Python package's entry points | [Python Package](https://ibm-qdmi-device.readthedocs.io/en/latest/python_package.html)   |
-| Contribute to the project                    | [Contributing](https://ibm-qdmi-device.readthedocs.io/en/latest/contributing.html)       |
+| I want to…                                   | Guide                                                                                 |
+| :------------------------------------------- | :------------------------------------------------------------------------------------ |
+| Run circuits from **Python / Qiskit**        | [Qiskit Integration](https://ibm-qdmi-device.readthedocs.io/latest/qiskit.html)       |
+| Execute **PennyLane** QNodes                 | [PennyLane Integration](https://ibm-qdmi-device.readthedocs.io/latest/pennylane.html) |
+| Coordinate workloads with Slurm              | [MQSC Orchestrator](https://github.com/munich-quantum-software/orchestrator)          |
+| Integrate the **C++ library** directly       | [Usage Guide](https://ibm-qdmi-device.readthedocs.io/latest/api.html)                 |
+| Understand the Python package's entry points | [Python Package](https://ibm-qdmi-device.readthedocs.io/latest/python_package.html)   |
+| Contribute to the project                    | [Contributing](https://ibm-qdmi-device.readthedocs.io/latest/contributing.html)       |
 
 ## Contributing
 
 Contributions are welcome, including bug reports, documentation improvements,
 and new features. See the
-[Contributing Guide](https://ibm-qdmi-device.readthedocs.io/en/latest/contributing.html)
+[Contributing Guide](https://ibm-qdmi-device.readthedocs.io/latest/contributing.html)
 for the development workflow, coding standards, and pull request process.
 
 ## License
