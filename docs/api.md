@@ -342,11 +342,10 @@ circuit list and classified measurements. Twirling is disabled; dynamical
 decoupling is disabled by default and can be configured
 [per job](#dynamical-decoupling). Submission is never automatically retried,
 including after an authentication failure or a lost response. A failed
-submission freezes the handle for resubmission. If the Quantum System request
-may have reached the service and its response was lost, check or cancel the
-known job ID through the same handle. An HTTP error leaves the Quantum System
-handle failed. Resolve ambiguous submissions in the IBM platform before creating
-a replacement.
+submission freezes the handle for resubmission. A Quantum System job retains its
+ID when the service may have accepted it, such as after a lost response, an
+unexpected 2xx response, or a 5xx error. Check or cancel the known job ID
+through the same handle before creating a replacement.
 
 Job ID, format, shots, and program count
 (`QDMI_DEVICE_JOB_PROPERTY_PROGRAMSNUM`) are queryable.

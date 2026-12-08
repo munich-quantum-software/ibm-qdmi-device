@@ -332,18 +332,20 @@ void Job::submit() {
   }
   const auto response = auth->request("/v1/jobs", true, body);
   if (system) {
-    if (response.failed || response.timedOut || response.status != 204) {
-      if ((response.failed || response.timedOut) &&
-          !response.failedBeforeSending) {
-        // The service may have accepted the job before the reply was lost.
-        id = std::move(submissionId);
-        status = QDMI_JOB_STATUS_SUBMITTED;
-      }
-      checkResponse(response);
-      throw Failure{QDMI_ERROR_FATAL};
+    const bool transportError = response.failed || response.timedOut;
+    const bool accepted = !transportError && response.status == 204;
+    const bool mayHaveAccepted =
+        transportError ? !response.failedBeforeSending
+                       : (response.status >= 200 && response.status < 300) ||
+                             (response.status >= 500 && response.status < 600);
+    if (mayHaveAccepted) {
+      id = std::move(submissionId);
+      status = QDMI_JOB_STATUS_SUBMITTED;
     }
-    id = std::move(submissionId);
-    status = QDMI_JOB_STATUS_SUBMITTED;
+    if (!accepted) {
+      checkResponse(response);
+      throw Failure{QDMI_ERROR_FATAL, IBM_QDMI_DIAGNOSTIC_SERVICE};
+    }
     return;
   }
   checkResponse(response);

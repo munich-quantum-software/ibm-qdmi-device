@@ -186,11 +186,13 @@ Auth::Auth(Configuration configurationValue, Transport transportValue,
 bool Auth::quantumSystem() const {
   return configuration.accessMode == "quantum-system";
 }
-StorageSubmission Auth::prepareStorageSubmission() const {
+StorageSubmission Auth::prepareStorageSubmission() {
   if (!configuration.storage) {
     throw Failure{QDMI_ERROR_BADSTATE};
   }
   const auto deadline = clock() + configuration.requestTimeout;
+  // Validate IAM before sending circuit data to storage.
+  (void)acquireToken(deadline);
   auto result = ibm::prepareStorageSubmission(*configuration.storage,
                                               remaining(deadline));
   (void)remaining(deadline);

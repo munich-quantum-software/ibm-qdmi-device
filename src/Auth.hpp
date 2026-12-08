@@ -65,7 +65,7 @@ public:
   std::string storageGet(const std::string& key,
                          Deadline deadline = Deadline::max());
   void storagePut(std::string url, std::string body);
-  [[nodiscard]] StorageSubmission prepareStorageSubmission() const;
+  [[nodiscard]] StorageSubmission prepareStorageSubmission();
   /// GET retries transient failures twice and refreshes once after 401.
   /// Authentication, retries, and backoff share one timeout. POST is sent once.
   Response request(const std::string& resource, bool post = false,

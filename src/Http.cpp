@@ -223,7 +223,10 @@ Response send(const Request& request) {
                    code == cpr::ErrorCode::PARTIAL_FILE,
       .failedBeforeSending = code == cpr::ErrorCode::COULDNT_CONNECT ||
                              code == cpr::ErrorCode::COULDNT_RESOLVE_HOST ||
-                             code == cpr::ErrorCode::COULDNT_RESOLVE_PROXY,
+                             code == cpr::ErrorCode::COULDNT_RESOLVE_PROXY ||
+                             code == cpr::ErrorCode::SSL_CONNECT_ERROR ||
+                             code == cpr::ErrorCode::PEER_FAILED_VERIFICATION ||
+                             code == cpr::ErrorCode::SSL_CACERT_BADFILE,
       .retryAfter = internal::parseRetryAfter(response.header["Retry-After"]),
   };
 }

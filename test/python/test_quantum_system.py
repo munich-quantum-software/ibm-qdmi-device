@@ -47,6 +47,7 @@ def test_quantum_system_qiskit(pytestconfig: pytest.Config, simulator_storage_fi
         auth_url=endpoint + "/identity/token",
         access_mode="quantum-system",
         storage_config=str(simulator_storage_file),
+        request_timeout_ms=5000,
     )
     backend = connect()
     circuit = QuantumCircuit(2, 2)
@@ -73,6 +74,7 @@ def test_quantum_system_qiskit(pytestconfig: pytest.Config, simulator_storage_fi
         auth_url=endpoint + "/identity/token",
         access_mode="quantum-system",
         storage_config=str(simulator_storage_file),
+        request_timeout_ms=5000,
     )
 
     @qml.qnode(device, shots=16)

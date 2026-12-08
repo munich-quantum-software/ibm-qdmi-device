@@ -29,6 +29,7 @@
 #include "nlohmann/json.hpp"
 #include "nlohmann/json_fwd.hpp"
 
+#include <array>
 #include <chrono>
 #include <cstddef>
 #include <limits>
@@ -284,7 +285,7 @@ TEST(QuantumSystem, ExpiredStorageDeadlineSkipsSigning) {
 }
 
 TEST(QuantumSystem, PreSubmissionFailureLeavesNoId) {
-  for (const bool uploadSucceeds : {false, true}) {
+  for (const bool authenticate : {false, true}) {
     auto config = configuration();
     config.accessMode = "quantum-system";
     config.storage = ibm::StorageConfiguration{
@@ -300,18 +301,23 @@ TEST(QuantumSystem, PreSubmissionFailureLeavesNoId) {
       if (request.presigned) {
         ++uploads;
         EXPECT_TRUE(request.put);
-        return ibm::Response{.status = uploadSucceeds ? 200 : 403};
+        return ibm::Response{.status = 403};
       }
       ++tokenRequests;
       EXPECT_FALSE(request.form.empty());
-      return ibm::Response{.status = 400};
+      return authenticate
+                 ? ibm::Response{
+                       .status = 200,
+                       .body = R"({"access_token":"synthetic","expires_in":3600})",
+                   }
+                 : ibm::Response{.status = 400};
     });
     ibm::Job job(auth, "ibm_test", 2);
     configure(job);
     fails([&] { job.submit(); }, QDMI_ERROR_PERMISSIONDENIED);
     fails([&] { job.submit(); }, QDMI_ERROR_BADSTATE);
-    EXPECT_EQ(uploads, 1);
-    EXPECT_EQ(tokenRequests, uploadSucceeds ? 1 : 0);
+    EXPECT_EQ(uploads, authenticate ? 1 : 0);
+    EXPECT_EQ(tokenRequests, 1);
     EXPECT_TRUE(job.id.empty());
     EXPECT_EQ(job.check(), QDMI_JOB_STATUS_FAILED);
   }
@@ -393,7 +399,21 @@ TEST(QuantumSystem, CancellationAndCompletionRaceUseTopLevelStatus) {
 }
 
 TEST(QuantumSystem, OnlyAmbiguousSubmissionRemainsCheckableWithoutRetry) {
-  for (const bool requestMayHaveReachedService : {true, false}) {
+  struct Outcome {
+    ibm::Response response;
+    int error;
+    bool retainsId;
+  };
+  const std::array outcomes{
+      Outcome{{.timedOut = true}, QDMI_ERROR_TIMEOUT, true},
+      Outcome{{.status = 502}, QDMI_ERROR_FATAL, true},
+      Outcome{{.status = 200}, QDMI_ERROR_FATAL, true},
+      Outcome{{.status = 401}, QDMI_ERROR_PERMISSIONDENIED, false},
+      Outcome{{.failed = true, .failedBeforeSending = true},
+              QDMI_ERROR_FATAL,
+              false},
+  };
+  for (const auto& [response, error, retainsId] : outcomes) {
     auto config = configuration();
     config.accessMode = "quantum-system";
     config.storage = ibm::StorageConfiguration{
@@ -423,9 +443,7 @@ TEST(QuantumSystem, OnlyAmbiguousSubmissionRemainsCheckableWithoutRetry) {
       if (request.post) {
         ++submissions;
         id = nlohmann::json::parse(request.body).at("id").get<std::string>();
-        return requestMayHaveReachedService
-                   ? ibm::Response{.timedOut = true}
-                   : ibm::Response{.failed = true, .failedBeforeSending = true};
+        return response;
       }
       return ibm::Response{
           .status = 200,
@@ -440,12 +458,11 @@ TEST(QuantumSystem, OnlyAmbiguousSubmissionRemainsCheckableWithoutRetry) {
     });
     ibm::Job job(auth, "ibm_test", 2);
     configure(job);
-    fails([&] { job.submit(); },
-          requestMayHaveReachedService ? QDMI_ERROR_TIMEOUT : QDMI_ERROR_FATAL);
+    fails([&] { job.submit(); }, error);
     fails([&] { job.submit(); }, QDMI_ERROR_BADSTATE);
     EXPECT_FALSE(id.empty());
     EXPECT_EQ(submissions, 1);
-    if (requestMayHaveReachedService) {
+    if (retainsId) {
       EXPECT_EQ(job.id, id);
       EXPECT_EQ(job.check(), QDMI_JOB_STATUS_RUNNING);
       job.cancel();
