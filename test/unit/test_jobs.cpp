@@ -32,6 +32,7 @@
 #include <array>
 #include <chrono>
 #include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <string>
 #include <utility>
@@ -285,7 +286,7 @@ TEST(QuantumSystem, ExpiredStorageDeadlineSkipsSigning) {
 }
 
 TEST(QuantumSystem, PreSubmissionFailureLeavesNoId) {
-  enum class Stage { Authentication, Upload, Refresh };
+  enum class Stage : std::uint8_t { Authentication, Upload, Refresh };
   for (const auto stage :
        {Stage::Authentication, Stage::Upload, Stage::Refresh}) {
     auto config = configuration();
@@ -409,17 +410,22 @@ TEST(QuantumSystem, CancellationAndCompletionRaceUseTopLevelStatus) {
 TEST(QuantumSystem, OnlyAmbiguousSubmissionRemainsCheckableWithoutRetry) {
   struct Outcome {
     ibm::Response response;
-    int error;
-    bool retainsId;
+    int error = QDMI_ERROR_FATAL;
+    bool retainsId = false;
   };
   const std::array outcomes{
-      Outcome{{.timedOut = true}, QDMI_ERROR_TIMEOUT, true},
-      Outcome{{.status = 502}, QDMI_ERROR_FATAL, true},
-      Outcome{{.status = 200}, QDMI_ERROR_FATAL, true},
-      Outcome{{.status = 401}, QDMI_ERROR_PERMISSIONDENIED, false},
-      Outcome{{.failed = true, .failedBeforeSending = true},
-              QDMI_ERROR_FATAL,
-              false},
+      Outcome{
+          .response = {.timedOut = true},
+          .error = QDMI_ERROR_TIMEOUT,
+          .retainsId = true,
+      },
+      Outcome{.response = {.status = 502}, .retainsId = true},
+      Outcome{.response = {.status = 200}, .retainsId = true},
+      Outcome{
+          .response = {.status = 401},
+          .error = QDMI_ERROR_PERMISSIONDENIED,
+      },
+      Outcome{.response = {.failed = true, .failedBeforeSending = true}},
   };
   for (const auto& [response, error, retainsId] : outcomes) {
     auto config = configuration();
