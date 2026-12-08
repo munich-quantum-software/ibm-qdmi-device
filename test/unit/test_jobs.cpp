@@ -285,7 +285,9 @@ TEST(QuantumSystem, ExpiredStorageDeadlineSkipsSigning) {
 }
 
 TEST(QuantumSystem, PreSubmissionFailureLeavesNoId) {
-  for (const bool authenticate : {false, true}) {
+  enum class Stage { Authentication, Upload, Refresh };
+  for (const auto stage :
+       {Stage::Authentication, Stage::Upload, Stage::Refresh}) {
     auto config = configuration();
     config.accessMode = "quantum-system";
     config.storage = ibm::StorageConfiguration{
@@ -297,27 +299,33 @@ TEST(QuantumSystem, PreSubmissionFailureLeavesNoId) {
     };
     int uploads = 0;
     int tokenRequests = 0;
-    ibm::Auth auth(config, [&](const ibm::Request& request) {
-      if (request.presigned) {
-        ++uploads;
-        EXPECT_TRUE(request.put);
-        return ibm::Response{.status = 403};
-      }
-      ++tokenRequests;
-      EXPECT_FALSE(request.form.empty());
-      return authenticate
-                 ? ibm::Response{
-                       .status = 200,
-                       .body = R"({"access_token":"synthetic","expires_in":3600})",
-                   }
-                 : ibm::Response{.status = 400};
-    });
+    auto now = std::chrono::steady_clock::now();
+    ibm::Auth auth(
+        config,
+        [&](const ibm::Request& request) {
+          if (request.presigned) {
+            ++uploads;
+            EXPECT_TRUE(request.put);
+            now += std::chrono::hours{2};
+            return ibm::Response{.status = stage == Stage::Upload ? 403 : 200};
+          }
+          ++tokenRequests;
+          EXPECT_FALSE(request.form.empty());
+          if (stage == Stage::Authentication || tokenRequests > 1) {
+            return ibm::Response{.status = 400};
+          }
+          return ibm::Response{
+              .status = 200,
+              .body = R"({"access_token":"synthetic","expires_in":3600})",
+          };
+        },
+        [&] { return now; });
     ibm::Job job(auth, "ibm_test", 2);
     configure(job);
     fails([&] { job.submit(); }, QDMI_ERROR_PERMISSIONDENIED);
     fails([&] { job.submit(); }, QDMI_ERROR_BADSTATE);
-    EXPECT_EQ(uploads, authenticate ? 1 : 0);
-    EXPECT_EQ(tokenRequests, 1);
+    EXPECT_EQ(uploads, stage == Stage::Authentication ? 0 : 1);
+    EXPECT_EQ(tokenRequests, stage == Stage::Refresh ? 2 : 1);
     EXPECT_TRUE(job.id.empty());
     EXPECT_EQ(job.check(), QDMI_JOB_STATUS_FAILED);
   }
