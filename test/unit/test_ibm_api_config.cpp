@@ -69,6 +69,20 @@ TEST(Configuration, RegionsAndOverrides) {
   expectFailure([&] { (void)ibm::resolve(config); },
                 QDMI_ERROR_PERMISSIONDENIED);
 }
+TEST(Configuration, QuantumSystemRequiresExplicitEndpointsAndStorage) {
+  auto config = configuration();
+  config.accessMode = "quantum-system";
+  config.crn = "crn:v1:local:qsa_sim";
+  expectFailure([&] { (void)ibm::resolve(config); },
+                QDMI_ERROR_INVALIDARGUMENT);
+  config.baseUrl = "http://127.0.0.1:8290";
+  config.authUrl = "http://127.0.0.1:8290/identity/token";
+  expectFailure([&] { (void)ibm::resolve(config); },
+                QDMI_ERROR_INVALIDARGUMENT);
+  config.accessMode = "unknown";
+  expectFailure([&] { (void)ibm::resolve(config); },
+                QDMI_ERROR_INVALIDARGUMENT);
+}
 TEST(Configuration, RejectsUnsafeEndpointsAndInvalidSelection) {
   for (const auto* url : {
            "http://example.com",
@@ -183,6 +197,40 @@ TEST(Configuration, EnvironmentDefaultsAndExplicitEmptyValues) {
                 QDMI_ERROR_INVALIDARGUMENT);
 }
 
+TEST_F(ConfigurationFileTest, QuantumSystemIgnoresCloudEnvironment) {
+  const ScopedEnvVar backend{"IBM_QUANTUM_BACKEND", "cloud_backend"};
+  const ScopedEnvVar crn{
+      "IBM_QUANTUM_INSTANCE_CRN",
+      "crn:v1:bluemix:public:quantum-computing:us-east:a:instance::",
+  };
+  write(R"({"endpoint":"http://127.0.0.1:9000","bucket":"synthetic",
+            "region":"us-east-1","access_key":"synthetic-access",
+            "secret_key":"synthetic-secret"})");
+  auto system = configuration();
+  system.accessMode = "quantum-system";
+  system.baseUrl = "http://127.0.0.1:8290";
+  system.authUrl = "http://127.0.0.1:8290/identity/token";
+  system.storageFile = path.string();
+  system.crn = "local-system";
+  EXPECT_EQ(ibm::resolve(system).apiKey, "synthetic-key");
+
+  auto missing = system;
+  missing.apiKey.clear();
+  missing.apiKeyConfigured = false;
+  expectFailure([&] { (void)ibm::resolve(missing); },
+                QDMI_ERROR_PERMISSIONDENIED);
+  missing = system;
+  missing.crn.clear();
+  missing.crnConfigured = false;
+  expectFailure([&] { (void)ibm::resolve(missing); },
+                QDMI_ERROR_INVALIDARGUMENT);
+  missing = std::move(system);
+  missing.backend.clear();
+  missing.backendConfigured = false;
+  expectFailure([&] { (void)ibm::resolve(missing); },
+                QDMI_ERROR_INVALIDARGUMENT);
+}
+
 TEST_F(ConfigurationFileTest, FilePrecedesEnvironmentAndAcceptsLineEndings) {
   for (const auto* ending : {"", "\n", "\r\n"}) {
     const std::string keyText = "synthetic-\xc3\xa4-key";
@@ -255,6 +303,27 @@ TEST_F(ConfigurationFileTest, UnreadableFilesDoNotFallBackToEnvironment) {
                 QDMI_ERROR_PERMISSIONDENIED);
   auto value = config();
   value.authFile = "";
+  expectFailure([&] { (void)ibm::resolve(value); }, QDMI_ERROR_INVALIDARGUMENT);
+}
+
+TEST_F(ConfigurationFileTest, StorageConfigurationIsValidatedAndSnapshotted) {
+  write(
+      R"({"endpoint":"http://127.0.0.1:9000","bucket":"synthetic","region":"us-east-1","access_key":"synthetic","secret_key":"synthetic-secret"})");
+  auto value = configuration();
+  value.accessMode = "quantum-system";
+  value.baseUrl = "http://127.0.0.1:8290";
+  value.authUrl = value.baseUrl + "/identity/token";
+  value.crn = "crn:v1:local:qsa_sim";
+  value.storageFile = path.string();
+  const auto resolved = ibm::resolve(value);
+  ASSERT_TRUE(resolved.storage);
+  EXPECT_EQ(resolved.storage->bucket, "synthetic");
+  write("{}");
+  EXPECT_EQ(resolved.storage->bucket, "synthetic");
+  expectFailure([&] { (void)ibm::resolve(value); }, QDMI_ERROR_INVALIDARGUMENT);
+  write(std::string(65537, ' '));
+  expectFailure([&] { (void)ibm::resolve(value); }, QDMI_ERROR_INVALIDARGUMENT);
+  value.accessMode = "cloud";
   expectFailure([&] { (void)ibm::resolve(value); }, QDMI_ERROR_INVALIDARGUMENT);
 }
 
