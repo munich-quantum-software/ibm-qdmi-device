@@ -79,7 +79,7 @@ protected:
     sessions.push_back(value);
     ASSERT_EQ(set(value, QDMI_DEVICE_SESSION_PARAMETER_TOKEN, "synthetic-key"),
               QDMI_SUCCESS);
-    ASSERT_EQ(set(value, IBM_QDMI_DEVICE_SESSION_PARAMETER_BACKEND, "ibm_test"),
+    ASSERT_EQ(set(value, QDMI_DEVICE_SESSION_PARAMETER_BACKEND, "ibm_test"),
               QDMI_SUCCESS);
     ASSERT_EQ(
         set(value, IBM_QDMI_DEVICE_SESSION_PARAMETER_INSTANCE_CRN,

@@ -255,7 +255,7 @@ def test_session_overrides_and_existing_device(monkeypatch: pytest.MonkeyPatch, 
     opened.assert_called_once_with(
         "ibm.default",
         token=None if use_environment else "synthetic-key",
-        custom1=None if use_environment else "ibm_test",
+        backend=None if use_environment else "ibm_test",
         custom2=None if use_environment else CRN,
         base_url="http://127.0.0.1:1",
         auth_url="http://127.0.0.1:1/auth",

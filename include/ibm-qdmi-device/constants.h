@@ -30,7 +30,7 @@
 /// Available only for Executor jobs; standard shots and histograms are not.
 #define IBM_QDMI_JOB_RESULT_EXECUTOR QDMI_JOB_RESULT_CUSTOM1
 
-/// Null-terminated backend name; defaults to IBM_QUANTUM_BACKEND.
+/// Legacy backend selector. Use QDMI_DEVICE_SESSION_PARAMETER_BACKEND.
 #define IBM_QDMI_DEVICE_SESSION_PARAMETER_BACKEND                              \
   QDMI_DEVICE_SESSION_PARAMETER_CUSTOM1
 /// Null-terminated IBM Cloud instance CRN; defaults to
