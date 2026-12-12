@@ -23,7 +23,7 @@ jobs:
       additional-cpp-files: >-
         [".github/workflows/cpp-*.yml", ".github/workflows/live-tests.yml"]
       additional-python-files: >-
-        [".github/workflows/live-tests.yml", "test/fixtures/**"]
+        [".github/workflows/live-tests.yml", ".github/workflows/quantum-system-simulator.yml", "test/fixtures/**"]
     permissions:
       pull-requests: read
 
@@ -200,6 +200,11 @@ jobs:
       IBM_QUANTUM_API_KEY: ${{ secrets.IBM_QUANTUM_API_KEY }}
       IBM_QUANTUM_INSTANCE_CRN: ${{ secrets.IBM_QUANTUM_INSTANCE_CRN }}
 
+  simulator:
+    name: Quantum System simulator
+    needs: packaging
+    uses: $/.github/workflows/quantum-system-simulator.yml
+
   # this job does nothing and is only used for branch protection
   required-checks-pass:
     name: 🚦 Check
@@ -218,6 +223,7 @@ jobs:
       - python-coverage
       - python-linter
       - packaging
+      - simulator
       - live-tests
     runs-on: ubuntu-slim
     steps:
@@ -252,7 +258,7 @@ jobs:
             ${{
               !fromJSON(needs.change-detection.outputs.run-python-tests)
               && !fromJSON(needs.change-detection.outputs.run-cd)
-              && 'packaging,' || ''
+              && 'packaging, simulator,' || ''
             }}
             ${{
               (
