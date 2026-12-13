@@ -25,7 +25,6 @@ from ibm.qdmi import constants
 
 def test_custom_aliases() -> None:
     """Check that the provider aliases are MQT Core enum members."""
-    assert constants.SessionParameter.BACKEND is CustomSessionParameter.CUSTOM1
     assert constants.SessionParameter.INSTANCE_CRN is CustomSessionParameter.CUSTOM2
     assert constants.JobParameter.MAX_EXECUTION_TIME is CustomJobParameter.CUSTOM1
     assert constants.JobParameter.DYNAMICAL_DECOUPLING is CustomJobParameter.CUSTOM2

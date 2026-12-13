@@ -12,6 +12,8 @@ releases may include breaking changes.
 
 ### Added
 
+- ✨ Select the IBM backend through the standard QDMI session parameter ([#152])
+  ([**@marcelwa**])
 - ✨ Expose typed IBM QDMI aliases, `open_device` and `job_parameters`. Use
   `max_execution_time` and `dynamical_decoupling` in Qiskit and in place of
   PennyLane's raw `job_parameters` mapping ([#151]) ([**@marcelwa**])
@@ -183,6 +185,7 @@ _This is the initial release of the IBM QDMI Device._
 
 <!-- PR links (sorted by PR number in descending order) -->
 
+[#152]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/152
 [#151]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/151
 [#150]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/150
 [#148]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/148

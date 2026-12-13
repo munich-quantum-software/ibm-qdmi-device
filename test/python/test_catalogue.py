@@ -58,7 +58,7 @@ def test_adapter_credential_precedence(service: Service, tmp_path: Path) -> None
                     "id": "ibm.berlin",
                     "session": {
                         "auth-file": str(key_file),
-                        "custom1": "ibm_test",
+                        "backend": "ibm_test",
                         "custom2": CRN,
                         "base-url": service.url,
                         "auth-url": service.url + "/auth",
@@ -109,7 +109,7 @@ def test_relocated_driver(device_id: str, service: Service, tmp_path: Path) -> N
     entry = next(item for item in entries if item["id"] == device_id)
     assert entry["prefix"] == "IBM"
     assert (catalogue.parent / entry["library"]).is_file()
-    backend = entry.get("session", {}).get("custom1", "ibm_test")
+    backend = entry.get("session", {}).get("backend", "ibm_test")
     service.data["configuration"]["backend_name"] = backend
     script = """
 import sys
@@ -117,10 +117,9 @@ from mqt.core.qdmi import builtin_driver
 assert set(('ibm.default', 'ibm.berlin', 'ibm.aachen')) <= set(builtin_driver.registered_device_ids())
 from ibm.qdmi.constants import SessionParameter
 options = {SessionParameter.INSTANCE_CRN: 'crn:v1:bluemix:public:quantum-computing:us-east:a:instance::'}
-if sys.argv[1] == 'ibm.default':
-    options[SessionParameter.BACKEND] = 'ibm_test'
+backend = 'ibm_test' if sys.argv[1] == 'ibm.default' else None
 device = builtin_driver.open_device(sys.argv[1], base_url=sys.argv[2], token='synthetic-key',
-                                    auth_url=sys.argv[2] + '/auth', custom_parameters=options)
+                                    auth_url=sys.argv[2] + '/auth', backend=backend, custom_parameters=options)
 assert device.name() == sys.argv[3]
 assert len(device.sites()) == 2
 assert {operation.name() for operation in device.operations()} == {'x', 'rz', 'cx'}

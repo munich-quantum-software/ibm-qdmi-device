@@ -289,6 +289,7 @@ int IBM_QDMI_device_session_set_parameter(
     case QDMI_DEVICE_SESSION_PARAMETER_AUTHURL:
       destination = &session->configuration.authUrl;
       break;
+    case QDMI_DEVICE_SESSION_PARAMETER_BACKEND:
     case IBM_QDMI_DEVICE_SESSION_PARAMETER_BACKEND:
       destination = &session->configuration.backend;
       configured = &session->configuration.backendConfigured;

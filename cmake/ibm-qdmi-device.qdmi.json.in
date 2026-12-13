@@ -13,14 +13,14 @@
         "library": "@IBM_QDMI_LIBRARY_FILE@",
         "prefix": "IBM",
         "enabled": true,
-        "session": {"custom1": "ibm_berlin"}
+        "session": {"backend": "ibm_berlin"}
       },
       {
         "id": "ibm.aachen",
         "library": "@IBM_QDMI_LIBRARY_FILE@",
         "prefix": "IBM",
         "enabled": true,
-        "session": {"custom1": "ibm_aachen"}
+        "session": {"backend": "ibm_aachen"}
       }
     ]
   }
