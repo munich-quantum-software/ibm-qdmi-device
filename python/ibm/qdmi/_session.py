@@ -20,12 +20,44 @@
 from __future__ import annotations
 
 import os
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, TypedDict
 
-from . import IBM_QDMI_DEVICE_ID
+from ._paths import IBM_QDMI_DEVICE_ID
 
 if TYPE_CHECKING:
+    from typing import Unpack
+
+    from mqt.core.qdmi import Device
     from mqt.core.typing import QDMISessionParameters
+
+
+class SessionOptions(TypedDict, total=False):
+    """Connection settings accepted by the IBM adapters."""
+
+    backend_name: str | None
+    api_key: str | None
+    instance_crn: str | None
+    base_url: str | None
+    auth_url: str | None
+    request_timeout_ms: int | None
+
+
+def open_device(device_id: str = IBM_QDMI_DEVICE_ID, **session: Unpack[SessionOptions]) -> Device:
+    """Open an IBM device using explicit overrides or native session defaults.
+
+    Args:
+        device_id: Installed IBM catalogue ID.
+        **session: Set ``backend_name``, ``api_key`` and ``instance_crn`` to override
+            the catalogue and environment. Use ``request_timeout_ms`` for the
+            per-request timeout. Only override ``base_url`` and ``auth_url``
+            with trusted API and IAM endpoints.
+
+    Returns:
+        The selected device. A fake backend without remote overrides runs locally.
+    """
+    from mqt.core.qdmi import builtin_driver  # ruff: ignore[import-outside-top-level] - MQT Core is optional.
+
+    return builtin_driver.open_device(device_id, **session_parameters(device_id=device_id, **session))
 
 
 def session_parameters(
@@ -43,21 +75,26 @@ def session_parameters(
     Returns:
         Explicit overrides; native session initialization resolves omitted values.
     """
-    parameters: QDMISessionParameters = {
-        "token": api_key,
-        "custom2": instance_crn,
-        "custom1": backend_name,
-        "base_url": base_url,
-        "auth_url": auth_url,
-    }
+    from .constants import SessionParameter  # ruff: ignore[import-outside-top-level] - MQT Core is optional.
 
     selected = backend_name
     if selected is None and device_id == IBM_QDMI_DEVICE_ID:
         selected = os.getenv("IBM_QUANTUM_BACKEND")
-    remote = any(value is not None for key, value in parameters.items() if key != "custom1")
+    remote = any(value is not None for value in (api_key, instance_crn, base_url, auth_url))
     if selected is not None and selected.startswith("fake_") and not remote:
         from .mock import connection  # ruff: ignore[import-outside-top-level]
 
         parameters = connection(selected)
-    parameters["request_timeout_ms"] = request_timeout_ms
-    return parameters
+        parameters["request_timeout_ms"] = request_timeout_ms
+        return parameters
+    return {
+        "token": api_key,
+        "base_url": base_url,
+        "auth_url": auth_url,
+        "request_timeout_ms": request_timeout_ms,
+        "custom_parameters": {
+            slot: value
+            for slot, value in ((SessionParameter.BACKEND, backend_name), (SessionParameter.INSTANCE_CRN, instance_crn))
+            if value is not None
+        },
+    }

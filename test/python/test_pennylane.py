@@ -68,6 +68,23 @@ def open_device(runtime: Runtime, wires: int | Sequence[Hashable] = 2) -> IBMDev
     )
 
 
+def test_named_job_options(runtime: Runtime) -> None:
+    """Forward IBM Sampler settings through a PennyLane device."""
+    device = IBMDevice(
+        device=open_device(runtime).qdmi_device, wires=1, max_execution_time=18, dynamical_decoupling={"enable": True}
+    )
+
+    @qml.qnode(device, shots=3)
+    def circuit() -> qml.measurements.MeasurementProcess:
+        qml.X(0)
+        return qml.sample(wires=0)
+
+    circuit()
+    request = runtime.snapshot()["submissions"][0]
+    assert request["cost"] == 18
+    assert request["params"]["options"]["dynamical_decoupling"]["enable"] is True
+
+
 def configure_entangler(runtime: Runtime, name: str) -> None:
     """Replace CX with one native entangler on the directed synthetic chain."""
     config = runtime.snapshot()["configuration"]

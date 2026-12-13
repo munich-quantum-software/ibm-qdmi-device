@@ -342,31 +342,35 @@ const int status = IBM_QDMI_device_job_set_parameter(
     sizeof(options), options);
 ```
 
-With MQT Core, pass the JSON string directly to the QDMI device's submission
-method. This example assumes an authenticated IBM `device` and a native, bound
-OpenQASM 3 `program`. Submission creates a paid job and requires an authorized
-backend and budget:
+With MQT Core 4.3, use `ibm.qdmi.job_parameters` to encode the options. This
+example assumes an authenticated IBM `device` and a native, bound OpenQASM 3
+`program`. Submission creates a paid job and requires an authorized backend and
+budget:
 
 ```{code-cell} ipython3
 :tags: [skip-execution]
 
-import json
-
 from mqt.core.qdmi import ProgramFormat
+
+from ibm.qdmi import job_parameters
 
 job = device.submit_job(
     program,
     ProgramFormat.QASM3,
     num_shots=128,
-    custom2=json.dumps({"enable": True, "sequence_type": "XpXm"}),
+    custom_parameters=job_parameters(max_execution_time=60, dynamical_decoupling={"enable": True, "sequence_type": "XpXm"}),
 )
 job.wait(900)
 shots = job.get_shots()
 ```
 
-The shared Qiskit `backend.run()` interface does not expose this custom option.
-IBM validates compatibility with the selected backend and circuit. Service
-rejection follows the normal submission error contract and is never retried.
+Use `ibm.qdmi.open_device(backend_name=..., instance_crn=...)` to select a
+backend and instance. The helper supplies `SessionParameter.BACKEND` and
+`SessionParameter.INSTANCE_CRN` as keys in MQT Core's `custom_parameters`
+mapping. The job helper encodes seconds as a native `uint64_t` and decoupling
+options as JSON. Omitted values leave native defaults in effect. IBM validates
+compatibility with the selected backend and circuit. Service rejection follows
+the normal submission error contract and is never retried.
 
 [dynamical-decoupling options]: https://quantum.cloud.ibm.com/docs/en/api/qiskit-ibm-runtime/options-dynamical-decoupling-options
 
@@ -404,3 +408,9 @@ On backends advertising `if_else`, device property `CUSTOM3` returns versioned
 property advertises forward branching with one nesting level, register-equality
 conditions of at most 32 bits, and unitary branch bodies. MQT Core applies these
 limits during compilation and native serialization, including QPY submission.
+
+Python clients can query this property with
+`DeviceProperty.PAYLOAD_CAPABILITIES` from `ibm.qdmi.constants`. The module also
+exposes `DeviceProperty.TIMING`, `ProgramFormat.EXECUTOR` and
+`JobResult.EXECUTOR`. Its `SessionParameter` and `JobParameter` aliases are MQT
+Core enum members.

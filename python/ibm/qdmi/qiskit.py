@@ -26,19 +26,18 @@ try:
     from mqt.core.mlir import CompiledProgram
     from mqt.core.plugins.qiskit.backend import QDMIBackend
     from mqt.core.plugins.qiskit.exceptions import CircuitValidationError
-    from mqt.core.qdmi.builtin_driver import open_device
 except ImportError as error:
     msg = "Install 'ibm-qdmi[qiskit]' to use IBMBackend."
     raise ImportError(msg) from error
 
-from mqt.core.qdmi import CustomProperty
 from qiskit.circuit import QuantumCircuit
 
-from . import IBM_QDMI_DEVICE_ID
-from ._session import session_parameters
+from . import IBM_QDMI_DEVICE_ID, SessionOptions, job_parameters, open_device
+from .constants import DeviceProperty
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Sequence
+    from collections.abc import Iterable, Mapping, Sequence
+    from typing import ClassVar, Unpack
 
     from mqt.core.plugins.qiskit.backend import ParametersType
     from mqt.core.plugins.qiskit.job import QDMIJob
@@ -61,13 +60,13 @@ class IBMBackend(QDMIBackend):
         device: An already-open QDMI device, exclusive with connection overrides.
         provider: Provider associated with this backend.
         device_id: Catalogue ID, or identity metadata for an already-open device.
-        backend_name: Backend override; otherwise use environment or catalogue defaults.
-        api_key: IBM Cloud API key; defaults to ``IBM_QUANTUM_API_KEY``.
-        instance_crn: Instance CRN; defaults to ``IBM_QUANTUM_INSTANCE_CRN``.
-        base_url: Trusted API endpoint override, principally for loopback tests.
-        auth_url: Trusted IAM endpoint override, principally for loopback tests.
-        request_timeout_ms: Timeout in milliseconds for each transport request.
+        max_execution_time: Default QPU execution time limit in seconds.
+        dynamical_decoupling: Default IBM Sampler dynamical decoupling options.
+        **session: Connection settings accepted by :func:`ibm.qdmi.open_device`.
     """
+
+    _job_options: ClassVar[Mapping[str, object]] = {"max_execution_time": None, "dynamical_decoupling": None}
+    _job_parameters = staticmethod(job_parameters)
 
     def __init__(
         self,
@@ -75,12 +74,9 @@ class IBMBackend(QDMIBackend):
         *,
         device: Device | None = None,
         provider: QDMIProvider | None = None,
-        backend_name: str | None = None,
-        api_key: str | None = None,
-        instance_crn: str | None = None,
-        base_url: str | None = None,
-        auth_url: str | None = None,
-        request_timeout_ms: int | None = None,
+        max_execution_time: int | None = None,
+        dynamical_decoupling: Mapping[str, object] | None = None,
+        **session: Unpack[SessionOptions],
     ) -> None:
         """Open a fresh session or adapt the supplied device.
 
@@ -89,24 +85,14 @@ class IBMBackend(QDMIBackend):
         """
         if device is None:
             device_id = IBM_QDMI_DEVICE_ID if device_id is None else device_id
-            device = open_device(
-                device_id,
-                **session_parameters(
-                    device_id=device_id,
-                    backend_name=backend_name,
-                    api_key=api_key,
-                    instance_crn=instance_crn,
-                    base_url=base_url,
-                    auth_url=auth_url,
-                    request_timeout_ms=request_timeout_ms,
-                ),
-            )
-        elif any(
-            value is not None for value in (backend_name, api_key, instance_crn, base_url, auth_url, request_timeout_ms)
-        ):
+            device = open_device(device_id, **session)
+        elif any(value is not None for value in session.values()):
             msg = "An already-open device is exclusive with connection overrides."
             raise ValueError(msg)
         super().__init__(device=device, provider=provider, device_id=device_id)
+
+        if max_execution_time is not None or dynamical_decoupling is not None:
+            self.set_options(max_execution_time=max_execution_time, dynamical_decoupling=dynamical_decoupling)
 
     def _build_target(self) -> Target:
         """Add IBM timing to the target built from the shared device snapshot.
@@ -115,7 +101,7 @@ class IBMBackend(QDMIBackend):
             The target with the available IBM timing information.
         """
         target = super()._build_target()
-        raw = self.device.query_custom_property(CustomProperty.CUSTOM4, str)
+        raw = self.device.query_custom_property(DeviceProperty.TIMING, str)
         if raw is None:
             return target
         try:

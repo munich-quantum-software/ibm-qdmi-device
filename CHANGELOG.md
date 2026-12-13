@@ -12,6 +12,9 @@ releases may include breaking changes.
 
 ### Added
 
+- ✨ Expose typed IBM QDMI aliases, `open_device` and `job_parameters`. Use
+  `max_execution_time` and `dynamical_decoupling` in Qiskit and in place of
+  PennyLane's raw `job_parameters` mapping ([#151]) ([**@marcelwa**])
 - ✨ Report full connectivity and operation applicability through standard QDMI
   properties ([#148]) ([**@burgholzer**])
 - ✨ Expose native delays and femtosecond calibration through QDMI. The Qiskit
@@ -23,6 +26,8 @@ releases may include breaking changes.
 
 ### Changed
 
+- ♻️ Return zero for unwritten OpenQASM output bits in the local mock with MQT
+  Core 4.3 ([#151]) ([**@marcelwa**])
 - ♻️ Set HTTP request timeouts with the standard QDMI session parameter in
   binary milliseconds ([#150]) ([**@burgholzer**])
 - ⬆️ Require MQT Core 4.3 or later for the Qiskit and PennyLane adapters
@@ -178,6 +183,7 @@ _This is the initial release of the IBM QDMI Device._
 
 <!-- PR links (sorted by PR number in descending order) -->
 
+[#151]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/151
 [#150]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/150
 [#148]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/148
 [#142]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/142

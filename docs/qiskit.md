@@ -69,8 +69,9 @@ as well. No IBM account is needed. `IBM_QUANTUM_BACKEND=fake_manila` also
 selects a fake for `ibm.default`; explicit connection settings instead select a
 remote service. Unknown fake names fail locally.
 
-OpenQASM 3 input is parsed by MQT Core. Classical output bits must be assigned
-before they are returned; uninitialized bits have no implicit zero value.
+The mock parses OpenQASM 3 in MQT Core's default compatibility mode. Unwritten
+classical output bits read as zero. Assign every output bit explicitly when
+targeting other execution environments.
 
 Fake metadata supplies connectivity and calibration properties; MQT Core samples
 ideal circuits without noise. Use small workloads: simulation can grow
@@ -155,9 +156,12 @@ unsupported. The whole batch is validated before submission. See IBM's
 
 `shots` must be positive and defaults to 1,024. Set `memory=True` to retrieve
 ordered samples, including leading zeros. Compatible circuits share one Sampler
-V2 job with a 60-second QPU execution cap, independent of queue time. Direct
-QDMI callers can change the [execution-time cap](api.md#jobs-and-results) and
-[dynamical decoupling](api.md#dynamical-decoupling).
+V2 job with a default 60-second QPU execution cap, independent of queue time.
+Set `max_execution_time` in [seconds](api.md#jobs-and-results) and
+`dynamical_decoupling` as an [options mapping](api.md#dynamical-decoupling) on
+`IBMBackend` or with `backend.set_options`. Pass either option to `backend.run`
+to override it for one submission. These settings apply to Sampler jobs
+submitted through the backend. Executor uses its own options.
 
 For retrieval, use `backend.device.retrieve_job_by_id(identifier)` with the
 original backend and IBM instance. Retrieval submits no new work and returns a
