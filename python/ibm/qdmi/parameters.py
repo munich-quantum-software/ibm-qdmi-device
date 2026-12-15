@@ -26,14 +26,13 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from mqt.core.qdmi import CustomJobParameter
-    from mqt.core.typing import QDMIJobParameters
 
 __all__ = ["job_parameters"]
 
 
 def job_parameters(
     *, max_execution_time: int | None = None, dynamical_decoupling: Mapping[str, object] | None = None
-) -> QDMIJobParameters:
+) -> dict[CustomJobParameter, bytes | str]:
     """Build IBM job parameters for direct submission or an SDK adapter.
 
     Args:
@@ -47,6 +46,9 @@ def job_parameters(
         ValueError: If the time limit is invalid or an option is not finite.
         TypeError: If the options are not a string-keyed JSON object.
     """
+    if max_execution_time is None and dynamical_decoupling is None:
+        return {}
+
     from .constants import JobParameter  # ruff: ignore[import-outside-top-level] - MQT Core is optional.
 
     parameters: dict[CustomJobParameter, bytes | str] = {}

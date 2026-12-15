@@ -342,10 +342,9 @@ const int status = IBM_QDMI_device_job_set_parameter(
     sizeof(options), options);
 ```
 
-With MQT Core 4.3, use `ibm.qdmi.job_parameters` to encode the options. This
-example assumes an authenticated IBM `device` and a native, bound OpenQASM 3
-`program`. Submission creates a paid job and requires an authorized backend and
-budget:
+Use `ibm.qdmi.job_parameters` to encode the options. This example assumes an
+authenticated IBM `device` and a native, bound OpenQASM 3 `program`. Submission
+creates a paid job and requires an authorized backend and budget:
 
 ```{code-cell} ipython3
 :tags: [skip-execution]

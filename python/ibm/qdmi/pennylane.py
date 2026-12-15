@@ -28,8 +28,7 @@ except ImportError as error:
     msg = "Install 'ibm-qdmi[pennylane]' to use IBMDevice."
     raise ImportError(msg) from error
 
-from . import IBM_QDMI_DEVICE_ID, job_parameters
-from ._session import session_parameters
+from . import IBM_QDMI_DEVICE_ID, job_parameters, open_device
 
 if TYPE_CHECKING:
     from collections.abc import Hashable, Mapping, Sequence
@@ -79,32 +78,29 @@ class IBMDevice(QDMIDevice):
         Raises:
             PennyLaneConfigurationError: Invalid job options or conflicting connection overrides.
         """
-        try:
-            parameters = job_parameters(
-                max_execution_time=max_execution_time, dynamical_decoupling=dynamical_decoupling
-            )
-        except (TypeError, ValueError) as error:
-            raise PennyLaneConfigurationError(str(error)) from error
-        session = None
-        if device is None:
-            if device_id is None:
-                device_id = self.qdmi_device_id
-            session = session_parameters(
-                device_id=device_id,
-                backend_name=backend_name,
-                api_key=api_key,
-                instance_crn=instance_crn,
-                base_url=base_url,
-                auth_url=auth_url,
-                request_timeout_ms=request_timeout_ms,
-            )
-        elif any(
+        if device is not None and any(
             value is not None
             for value in (device_id, backend_name, api_key, instance_crn, base_url, auth_url, request_timeout_ms)
         ):
             msg = "An already-open device is exclusive with connection overrides."
             raise PennyLaneConfigurationError(msg)
-        super().__init__(device_id, wires=wires, device=device, session_parameters=session, job_parameters=parameters)
+        try:
+            parameters = job_parameters(
+                max_execution_time=max_execution_time, dynamical_decoupling=dynamical_decoupling
+            )
+            if device is None:
+                device = open_device(
+                    self.qdmi_device_id if device_id is None else device_id,
+                    backend_name=backend_name,
+                    api_key=api_key,
+                    instance_crn=instance_crn,
+                    base_url=base_url,
+                    auth_url=auth_url,
+                    request_timeout_ms=request_timeout_ms,
+                )
+        except (IndexError, RuntimeError, TypeError, ValueError) as error:
+            raise PennyLaneConfigurationError(str(error)) from error
+        super().__init__(device=device, wires=wires, job_parameters=parameters)
 
 
 class IBMBerlinDevice(IBMDevice):

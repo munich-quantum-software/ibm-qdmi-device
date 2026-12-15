@@ -29,13 +29,13 @@ from unittest.mock import Mock
 import numpy as np
 import pennylane as qml
 import pytest
+from mqt.core import ddsim
 from mqt.core.plugins.pennylane import (
     PennyLaneConfigurationError,
     PennyLaneExecutionError,
     PennyLaneTranslationError,
     PennyLaneValidationError,
 )
-from mqt.core.plugins.pennylane.device import QDMIDevice
 from offline_service import CRN
 from pennylane import numpy as pnp
 from qiskit import QuantumCircuit
@@ -66,6 +66,14 @@ def open_device(runtime: Runtime, wires: int | Sequence[Hashable] = 2) -> IBMDev
         base_url=url,
         auth_url=url + "/auth",
     )
+
+
+def test_invalid_session_is_a_configuration_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Report a failed IBM session through the PennyLane adapter."""
+    opened = Mock(side_effect=RuntimeError("Unknown IBM backend"))
+    monkeypatch.setattr("mqt.core.qdmi.builtin_driver.open_device", opened)
+    with pytest.raises(PennyLaneConfigurationError, match="Unknown IBM backend"):
+        IBMDevice(backend_name="unknown")
 
 
 def test_named_job_options(runtime: Runtime) -> None:
@@ -145,12 +153,13 @@ def test_catalogue_entrypoints(
 def test_concrete_catalogue_device_ignores_generic_mock_selector(monkeypatch: pytest.MonkeyPatch) -> None:
     """A generic fake selector cannot replace a concrete catalogue device."""
     monkeypatch.setenv("IBM_QUANTUM_BACKEND", "fake_manila")
-    initialize = Mock(return_value=None)
+    opened = Mock(return_value=ddsim.open_device(num_qubits=1))
     connection = Mock(side_effect=AssertionError("Concrete device selected a mock"))
-    monkeypatch.setattr(QDMIDevice, "__init__", initialize)
+    monkeypatch.setattr("mqt.core.qdmi.builtin_driver.open_device", opened)
     monkeypatch.setattr(mock, "connection", connection)
-    IBMBerlinDevice(wires=1)
-    assert initialize.call_args.args == ("ibm.berlin",)
+    device = IBMBerlinDevice(wires=1)
+    assert device.qdmi_device is opened.return_value
+    assert opened.call_args.args == ("ibm.berlin",)
     connection.assert_not_called()
 
 
