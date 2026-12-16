@@ -184,7 +184,8 @@ class BlockFrameworks:
 sys.meta_path.insert(0, BlockFrameworks())
 from ibm import qdmi
 from ibm.qdmi import __main__, open_device, job_parameters
-assert callable(open_device) and callable(job_parameters)
+assert callable(open_device)
+assert job_parameters() == {}
 assert qdmi.IBM_QDMI_LIBRARY_PATH.is_file()
 assert qdmi.IBM_QDMI_CATALOG_PATH.is_file()
 assert qdmi.IBM_QDMI_INCLUDE_DIR.is_dir()
