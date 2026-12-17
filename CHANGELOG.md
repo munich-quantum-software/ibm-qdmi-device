@@ -12,8 +12,8 @@ releases may include breaking changes.
 
 ### Added
 
-- 📦 Publish tested C++ archives for Linux, macOS, and Windows ([#138])
-  ([**@marcelwa**], [**@denialhaag**])
+- 📦 Ship installable C++ archives for Linux, macOS, and Windows with GitHub
+  Releases ([#138]) ([**@marcelwa**], [**@denialhaag**])
 - ✨ Report full connectivity and operation applicability through standard QDMI
   properties ([#148]) ([**@burgholzer**])
 - ✨ Expose native delays and femtosecond calibration through QDMI. The Qiskit

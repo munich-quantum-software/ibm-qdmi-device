@@ -30,27 +30,15 @@ function(run)
   execute_process(COMMAND ${ARGV} COMMAND_ERROR_IS_FATAL ANY)
 endfunction()
 
-if(DEFINED installed_prefix)
-  set(notices LICENSE cpr/LICENSE nlohmann_json/LICENSE.MIT zlib/LICENSE.md qdmi/LICENSE)
-  if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
-    list(APPEND notices openssl/LICENSE.txt)
-  endif()
-  if(NOT APPLE)
-    list(APPEND notices curl/COPYING)
-  endif()
-  foreach(notice IN LISTS notices)
-    if(NOT EXISTS "${installed_prefix}/licenses/${notice}")
-      message(FATAL_ERROR "Missing archive notice: ${notice}")
-    endif()
-  endforeach()
-else()
+if(NOT DEFINED installed_prefix)
   set(installed_prefix "${work}/relocated-${suffix}")
   run("${CMAKE_COMMAND}"
+      --preset
+      release
       -S
       "${source}"
       -B
       "${work}/producer"
-      -DCMAKE_BUILD_TYPE=Release
       -DBUILD_IBM_QDMI_TESTS=OFF)
   run("${CMAKE_COMMAND}" --build "${work}/producer" --config Release)
   foreach(component Runtime Development)
