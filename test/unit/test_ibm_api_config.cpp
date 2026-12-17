@@ -87,26 +87,6 @@ TEST(Configuration, RejectsUnsafeEndpointsAndInvalidSelection) {
   expectFailure([&] { (void)ibm::resolve(config); },
                 QDMI_ERROR_INVALIDARGUMENT);
 }
-TEST(Configuration, RequestTimeoutHasPortableBounds) {
-  EXPECT_EQ(ibm::parseRequestTimeout("1"), std::chrono::milliseconds{1});
-  EXPECT_EQ(ibm::parseRequestTimeout("2147483647"),
-            std::chrono::milliseconds{2147483647});
-  for (const auto* value : {
-           "",
-           "0",
-           "-1",
-           "+1",
-           " 1",
-           "1 ",
-           "1.5",
-           "1ms",
-           "2147483648",
-           "9999999999999999999999",
-       }) {
-    expectFailure([&] { static_cast<void>(ibm::parseRequestTimeout(value)); },
-                  QDMI_ERROR_INVALIDARGUMENT);
-  }
-}
 
 #ifdef _MSC_VER
 #include <cstddef>
@@ -161,10 +141,11 @@ protected:
        std::to_string(
            std::chrono::steady_clock::now().time_since_epoch().count()));
   void TearDown() override { std::filesystem::remove(path); }
-  void write(const std::string& text) {
+  bool write(const std::string& text) {
     std::ofstream output(path, std::ios::binary);
     output << text;
-    ASSERT_TRUE(output.good());
+    output.close();
+    return output.good();
   }
   [[nodiscard]] ibm::Configuration config() const {
     auto value = configuration();
@@ -204,7 +185,7 @@ TEST(Configuration, EnvironmentDefaultsAndExplicitEmptyValues) {
 TEST_F(ConfigurationFileTest, FilePrecedesEnvironmentAndAcceptsLineEndings) {
   for (const auto* ending : {"", "\n", "\r\n"}) {
     const std::string keyText = "synthetic-\xc3\xa4-key";
-    write(keyText + ending);
+    ASSERT_TRUE(write(keyText + ending));
     EXPECT_EQ(ibm::resolve(config()).apiKey, keyText);
   }
 }
@@ -212,7 +193,7 @@ TEST_F(ConfigurationFileTest, FilePrecedesEnvironmentAndAcceptsLineEndings) {
 TEST_F(ConfigurationFileTest, ExplicitTokenSkipsFileAccess) {
   auto value = configuration();
   value.authFile = path.string();
-  EXPECT_FALSE(std::filesystem::exists(path));
+  ASSERT_FALSE(std::filesystem::exists(path));
   EXPECT_EQ(ibm::resolve(value).apiKey, "synthetic-key");
 }
 
@@ -227,10 +208,10 @@ TEST_F(ConfigurationFileTest, RejectsMalformedFilesAndAllowsRecovery) {
            std::string("ke\0y", 4),
            "key\xff",
        }) {
-    write(content);
+    ASSERT_TRUE(write(content));
     expectFailure([&] { (void)ibm::resolve(config()); },
                   QDMI_ERROR_INVALIDARGUMENT);
-    write("recovered-key");
+    ASSERT_TRUE(write("recovered-key"));
     EXPECT_EQ(ibm::resolve(config()).apiKey, "recovered-key");
   }
 }

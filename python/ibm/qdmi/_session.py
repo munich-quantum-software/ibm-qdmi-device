@@ -36,6 +36,7 @@ def session_parameters(
     instance_crn: str | None = None,
     base_url: str | None = None,
     auth_url: str | None = None,
+    request_timeout_ms: int | None = None,
 ) -> QDMISessionParameters:
     """Map explicit connection overrides to QDMI session parameters.
 
@@ -57,5 +58,6 @@ def session_parameters(
     if selected is not None and selected.startswith("fake_") and not remote:
         from .mock import connection  # ruff: ignore[import-outside-top-level]
 
-        return connection(selected)
+        parameters = connection(selected)
+    parameters["request_timeout_ms"] = request_timeout_ms
     return parameters

@@ -1,3 +1,11 @@
+---
+file_format: mystnb
+kernelspec:
+  name: python3
+language_info:
+  name: python
+---
+
 # PennyLane integration
 
 {py:class}`~ibm.qdmi.pennylane.IBMDevice` uses MQT Core's PennyLane adapter for
@@ -18,8 +26,12 @@ device also requires `IBM_QUANTUM_BACKEND` or an explicit `backend_name`.
 Concrete catalogue IDs keep their backend selection unless `backend_name` is
 supplied.
 
-```python
+```{code-cell} ipython3
 import pennylane as qp
+```
+
+```{code-cell} ipython3
+:tags: [skip-execution]
 
 # Device construction reads IBM metadata.
 device = qp.device("ibm.berlin", wires=2)
@@ -35,7 +47,9 @@ rejects connection overrides. Imports do not open a session or submit work.
 
 ## Run a QNode
 
-```python
+```{code-cell} ipython3
+:tags: [skip-execution]
+
 @qp.qnode(device)
 def circuit():
     qp.X(0)
@@ -56,5 +70,5 @@ fractional RZZ bounds.
 The adapter runs finite-shot QNodes and forwards custom job settings through
 `job_parameters`. See the [native API](api.md) for submission limits and the
 execution-time cap, and the
-[MQT Core PennyLane guide](https://mqt.readthedocs.io/projects/core/en/latest/qdmi/pennylane_device.html)
+[MQT Core PennyLane guide](https://mqt.readthedocs.io/projects/core/latest/qdmi/pennylane_device.html)
 for measurements, differentiation, batches, failures, and local simulation.

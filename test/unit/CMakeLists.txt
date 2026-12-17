@@ -31,4 +31,6 @@ target_compile_definitions(
   PRIVATE IBM_QDMI_FIXTURE_FILE="${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/backend.json"
           QDMI_VERSION="${IBM_QDMI_QDMI_VERSION}"
           IBM_QDMI_QPY_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/qpy")
+qdmi_add_device_conformance_tests(unit_tests ${QDMI_PREFIX})
+
 gtest_discover_tests(unit_tests DISCOVERY_MODE PRE_TEST PROPERTIES LABELS unit DISCOVERY_TIMEOUT 60)

@@ -22,6 +22,7 @@
 
 from __future__ import annotations
 
+import importlib.metadata
 import json
 import os
 import shutil
@@ -169,7 +170,7 @@ def test_installed_cli_entry_points() -> None:
     assert executable.is_file()
     for command in ([sys.executable, "-m", "ibm.qdmi"], [str(executable)]):
         result = subprocess.run([*command, "--version"], check=True, capture_output=True, text=True, timeout=10)
-        assert result.stdout.strip() == qdmi.__version__
+        assert result.stdout.strip() == importlib.metadata.version("ibm-qdmi")
 
 
 def test_import_needs_no_optional_dependencies() -> None:

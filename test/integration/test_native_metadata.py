@@ -21,6 +21,7 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING
+from unittest.mock import patch
 from urllib.parse import parse_qs
 
 import metadata_checks
@@ -32,7 +33,6 @@ from offline_service import CRN, Service
 pytestmark = pytest.mark.integration
 
 if TYPE_CHECKING:
-    import ctypes
     from pathlib import Path
 
     from metadata_checks import Query
@@ -53,27 +53,22 @@ def test_live_checker_offline(native: Native, service: Service, *, optional: boo
 
 
 @pytest.mark.parametrize(
-    ("failure", "category"),
-    [("count", "qubit count"), ("authentication", "session initialization: QDMI status -8")],
+    ("expected_qubits", "auth_status", "category"),
+    [(3, 200, "qubit count"), (2, 403, "session initialization: QDMI status -8")],
 )
 def test_live_checker_failure_cleanup(
-    native: Native, service: Service, monkeypatch: pytest.MonkeyPatch, failure: str, category: str
+    native: Native,
+    service: Service,
+    expected_qubits: int,
+    auth_status: int,
+    category: str,
 ) -> None:
     """Failures report fixed categories and free the allocated native session."""
-    freed = []
-    original = native.free
-
-    def free(handle: ctypes.c_void_p) -> None:
-        original(handle)
-        freed.append(handle)
-
-    monkeypatch.setattr(native, "free", free)
-    if failure == "authentication":
-        service.errors["auth"] = 403
-    with pytest.raises(MetadataError, match=f"^{category}$"):
-        validate_backend(native, "ibm_test", 3 if failure == "count" else 2, service.parameters)
-    assert len(freed) == 1
-    assert native.init(freed[0]) == -7
+    service.errors["auth"] = auth_status
+    with patch.object(native, "free", wraps=native.free) as free, pytest.raises(MetadataError, match=f"^{category}$"):
+        validate_backend(native, "ibm_test", expected_qubits, service.parameters)
+    free.assert_called_once()
+    assert native.init(free.call_args.args[0]) == -7
 
 
 @pytest.mark.parametrize("category", ["coupling handles", "operation sites", "site handles"])
@@ -152,7 +147,7 @@ def test_native_environment_and_session_isolation(
     monkeypatch.setenv("IBM_QUANTUM_INSTANCE_CRN", CRN)
     monkeypatch.setenv("IBM_QUANTUM_BACKEND", "ibm_test")
     with native.session(parameters) as first, native.session(parameters) as second:
-        for parameter in (1, 2, 999999995, 999999996, 999999997):
+        for parameter in (1, 2, 7, 999999995, 999999996):
             assert native.set(first, parameter, 0, None) == 0
         assert service.requests == []
         assert native.init(first) == 0

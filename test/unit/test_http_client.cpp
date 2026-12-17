@@ -97,10 +97,11 @@ protected:
     std::filesystem::remove(first);
     std::filesystem::remove(second);
   }
-  static void write(const std::string& filename) {
+  static bool write(const std::string& filename) {
     std::ofstream output{filename};
     output << "synthetic bundle";
-    ASSERT_TRUE(output.good());
+    output.close();
+    return output.good();
   }
 };
 
@@ -215,8 +216,8 @@ TEST_F(CaBundleTest, SearchesReadableCandidatesInOrder) {
   const std::array candidates{first.c_str(), second.c_str()};
   EXPECT_TRUE(ibm::internal::findCaBundle({}).empty());
   EXPECT_TRUE(ibm::internal::findCaBundle(candidates).empty());
-  write(second);
+  ASSERT_TRUE(write(second));
   EXPECT_EQ(ibm::internal::findCaBundle(candidates), second);
-  write(first);
+  ASSERT_TRUE(write(first));
   EXPECT_EQ(ibm::internal::findCaBundle(candidates), first);
 }

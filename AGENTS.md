@@ -45,6 +45,7 @@ commands. Keep this file focused on repository-specific guardrails.
 - Group related changes in a concise changelog entry. Once a PR exists, include
   its reference and every contributing author as `([#123]) ([**@username**])`
   and define their links at the bottom of `CHANGELOG.md`. Do not invent PRs.
+  Omit the trailing period after the contributor links.
 - Never hand-edit generated files. Change their source configuration instead.
   Change externally managed templates in their owning repository.
 - Preserve copyright and license notices on copied material.

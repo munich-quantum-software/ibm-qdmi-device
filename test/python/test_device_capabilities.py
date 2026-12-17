@@ -23,6 +23,7 @@ from collections import Counter
 from typing import TYPE_CHECKING
 
 import pytest
+from mqt.core.mlir import CompilerTarget
 from mqt.core.plugins.qiskit.job import QDMIJob
 from qiskit import QuantumCircuit, transpile
 from qiskit.circuit import Gate, Parameter
@@ -36,6 +37,17 @@ def test_metadata_target_and_transpilation(runtime: Runtime) -> None:
     """Target properties use physical sites, signatures, and seconds."""
     backend = open_backend(runtime)
     assert backend.num_qubits == 5
+    assert backend.device.is_fully_connected() is False
+    operations = {operation.name(): operation for operation in backend.device.operations()}
+    assert operations["sx"].is_applicable_everywhere() is True
+    assert operations["measure"].is_applicable_everywhere() is True
+    assert operations["cx"].is_applicable_everywhere() is False
+    assert operations["if_else"].is_applicable_everywhere() is True
+    basis = CompilerTarget.from_device(backend.device).synthesis_basis
+    assert basis is not None
+    assert basis.entangler is not None
+    assert basis.entangler.gate is CompilerTarget.GateKind.CX
+    assert set(backend.target["sx"]) == {None}
     assert set(backend.target.operation_names) == {
         "x",
         "sx",

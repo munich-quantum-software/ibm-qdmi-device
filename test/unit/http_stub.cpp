@@ -33,6 +33,12 @@ HttpStub::HttpStub() : previous(internal::hooks()) {
       .transport =
           [this](const Request& request) {
             recorded.push_back(request);
+            if (const auto it = getResponses.find(request.url);
+                it != getResponses.end()) {
+              EXPECT_FALSE(request.post);
+              EXPECT_TRUE(request.form.empty());
+              return Response{.status = 200, .body = it->second};
+            }
             if (pending.empty()) {
               ADD_FAILURE() << "Unexpected request: " << request.url;
               return Response{.status = 500, .body = {}};
@@ -50,6 +56,9 @@ HttpStub::HttpStub() : previous(internal::hooks()) {
 HttpStub::~HttpStub() {
   internal::hooks() = std::move(previous);
   EXPECT_TRUE(pending.empty()) << "Scripted requests were not made";
+}
+void HttpStub::serveGet(std::string url, std::string body) {
+  getResponses.insert_or_assign(std::move(url), std::move(body));
 }
 void HttpStub::queue(std::string path, Response response, bool post) {
   pending.push_back(

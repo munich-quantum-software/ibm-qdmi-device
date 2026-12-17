@@ -160,7 +160,9 @@ def test_request_timeout_does_not_retry_submission(native: Native, job_service: 
         return 200, {"id": "synthetic-job", "backend": "ibm_test"}
 
     job_service.respond = delayed_submission
-    with native.session({**job_service.parameters, 999999997: "200"}) as session:
+    with native.session(job_service.parameters) as session:
+        timeout = ctypes.c_uint64(200)
+        assert native.set(session, 7, ctypes.sizeof(timeout), ctypes.byref(timeout)) == 0
         assert native.init(session) == 0
         with native.job(session) as job:
             configure(native, job)

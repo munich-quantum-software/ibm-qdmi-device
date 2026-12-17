@@ -21,14 +21,9 @@ from __future__ import annotations
 
 import ctypes
 import sys
-from importlib import metadata, resources
+from importlib import resources
 
 from ibm import qdmi
-
-
-def test_version() -> None:
-    """The import and distribution expose the same version."""
-    assert qdmi.__version__ == metadata.version("ibm-qdmi")
 
 
 def test_installed_artifacts() -> None:

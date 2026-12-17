@@ -22,8 +22,20 @@ from __future__ import annotations
 import os
 
 import pytest
-from metadata_checks import BACKENDS, validate_backend
+from metadata_checks import BACKENDS, check_qdmi_version, validate_backend
 from native_support import MetadataError, load_native
+
+
+@pytest.mark.parametrize("version", ["1.4.0", "1.4.10"])
+def test_accepts_qdmi_patch_release(version: str) -> None:
+    """All QDMI 1.4 patch releases use the same property selectors."""
+    check_qdmi_version(version)
+
+
+def test_rejects_older_qdmi_version() -> None:
+    """Older interfaces cannot be queried with QDMI 1.4 selectors."""
+    with pytest.raises(MetadataError, match=r"^QDMI version$"):
+        check_qdmi_version("1.3.9")
 
 
 @pytest.mark.live
