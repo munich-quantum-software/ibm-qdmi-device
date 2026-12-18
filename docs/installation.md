@@ -46,8 +46,8 @@ projects can build against an installed wheel by passing
 
 ## Prebuilt C++ device
 
-Download the archive for your operating system and CPU from the [Releases page].
-Extract `ibm-qdmi-device_*.tar.gz`. When configuring your project, set
+Download the archive for your operating system and CPU from the [Releases page]
+and extract `ibm-qdmi-device_*.tar.gz`. To configure your project, set
 `CMAKE_PREFIX_PATH` to the extracted `ibm-qdmi-device/` directory.
 
 ```cmake
