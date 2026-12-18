@@ -28,7 +28,7 @@ int cSessionLifecycle(void) {
     return result;
   }
   result = IBM_QDMI_device_session_set_parameter(
-      session, IBM_QDMI_DEVICE_SESSION_PARAMETER_BACKEND, 0, NULL);
+      session, IBM_QDMI_DEVICE_SESSION_PARAMETER_INSTANCE_CRN, 0, NULL);
   IBM_QDMI_device_session_free(session);
   return result;
 }

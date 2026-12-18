@@ -12,8 +12,6 @@ releases may include breaking changes.
 
 ### Added
 
-- ✨ Select the IBM backend through the standard QDMI session parameter ([#152])
-  ([**@marcelwa**])
 - ✨ Expose typed IBM QDMI aliases, `open_device` and `job_parameters`. Use
   `max_execution_time` and `dynamical_decoupling` in Qiskit and in place of
   PennyLane's raw `job_parameters` mapping ([#151]) ([**@marcelwa**])
@@ -30,6 +28,8 @@ releases may include breaking changes.
 
 ### Changed
 
+- 💥 Replace the custom IBM backend selector with the standard QDMI `BACKEND`
+  session parameter ([#152]) ([**@marcelwa**], [**@burgholzer**])
 - ♻️ Return zero for unwritten OpenQASM output bits in the local mock with MQT
   Core 4.3 ([#151]) ([**@marcelwa**])
 - ♻️ Set HTTP request timeouts with the standard QDMI session parameter in

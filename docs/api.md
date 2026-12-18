@@ -49,8 +49,6 @@ initialization leaves the session configurable and safe to free.
 | `QDMI_DEVICE_SESSION_PARAMETER_BASEURL`          | Optional API root ending in `/api`, without `/v1`. Defaults from the CRN region.                            |
 | `QDMI_DEVICE_SESSION_PARAMETER_AUTHURL`          | Optional full IAM token endpoint; defaults to `https://iam.cloud.ibm.com/identity/token`.                   |
 
-The C API also accepts the legacy backend selector.
-
 Pass `request_timeout_ms` to the Qiskit or PennyLane adapter to set this limit.
 
 Default API roots are `https://quantum.cloud.ibm.com/api` for `us-east` and
