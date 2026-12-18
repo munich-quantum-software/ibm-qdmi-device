@@ -29,7 +29,7 @@ from threading import Thread
 from typing import TYPE_CHECKING, Any
 
 import pytest
-from native_support import Native, load_native
+from native_support import BACKEND, INSTANCE_CRN, Native, load_native
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Iterator
@@ -71,8 +71,8 @@ class Service:
             0: self.url,
             1: "synthetic-key",
             3: self.url + "/auth",
-            999999995: "ibm_test",
-            999999996: CRN,
+            BACKEND: "ibm_test",
+            INSTANCE_CRN: CRN,
         }
 
 

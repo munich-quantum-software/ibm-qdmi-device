@@ -32,6 +32,10 @@ if TYPE_CHECKING:
     from collections.abc import Generator, Mapping
 
 
+BACKEND = 9
+INSTANCE_CRN = 999_999_996
+
+
 class MetadataError(Exception):
     """A fixed diagnostic category, optionally followed by a QDMI status."""
 
