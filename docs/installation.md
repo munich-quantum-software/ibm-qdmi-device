@@ -42,8 +42,22 @@ includes typing metadata. Read the installed version with
 
 The wheel includes the headers and CMake package configuration. C and C++
 projects can build against an installed wheel by passing
-`-DCMAKE_PREFIX_PATH="$(ibm-qdmi --cmake_dir)"` to CMake. To install the native
-library without Python, build it from a source checkout as described below.
+`-DCMAKE_PREFIX_PATH="$(ibm-qdmi --cmake_dir)"` to CMake.
+
+## Prebuilt C++ device
+
+Download the archive for your operating system and CPU from the [Releases page]
+and extract `ibm-qdmi-device_*.tar.gz`. To configure your project, set
+`CMAKE_PREFIX_PATH` to the extracted `ibm-qdmi-device/` directory.
+
+```cmake
+find_package(ibm-qdmi-device CONFIG REQUIRED)
+target_link_libraries(my-application PRIVATE ibm-qdmi-device::ibm-qdmi-device)
+```
+
+On Windows, add the archive's `bin/` directory to `PATH` before running your
+application. Linux archives require glibc 2.28 or newer, and macOS archives
+require macOS 13.3 or newer.
 
 ## Building from source
 
@@ -131,3 +145,5 @@ Keep credentials out of Slurm configuration and job scripts. Slurm controls
 local access; IBM queues, quotas, and charges still apply.
 
 See [development](development.md) for wheel and source-distribution checks.
+
+[Releases page]: https://github.com/munich-quantum-software/ibm-qdmi-device/releases

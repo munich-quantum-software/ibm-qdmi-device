@@ -17,6 +17,8 @@ releases may include breaking changes.
 - ✨ Expose typed IBM QDMI aliases, `open_device` and `job_parameters`. Use
   `max_execution_time` and `dynamical_decoupling` in Qiskit and in place of
   PennyLane's raw `job_parameters` mapping ([#151]) ([**@marcelwa**])
+- 📦 Ship installable C++ archives for Linux, macOS, and Windows with GitHub
+  Releases ([#138]) ([**@marcelwa**], [**@denialhaag**])
 - ✨ Report full connectivity and operation applicability through standard QDMI
   properties ([#148]) ([**@burgholzer**])
 - ✨ Expose native delays and femtosecond calibration through QDMI. The Qiskit
@@ -191,6 +193,7 @@ _This is the initial release of the IBM QDMI Device._
 [#148]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/148
 [#142]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/142
 [#139]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/139
+[#138]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/138
 [#128]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/128
 [#126]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/126
 [#125]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/125

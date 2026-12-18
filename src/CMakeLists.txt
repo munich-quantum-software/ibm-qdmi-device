@@ -17,6 +17,18 @@
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
+
+if(APPLE)
+  set(BASEPOINT @loader_path)
+  # Avoid invalidating code signatures by rewriting Mach-O libraries during installation.
+  set(CMAKE_BUILD_WITH_INSTALL_RPATH TRUE)
+else()
+  set(BASEPOINT $ORIGIN)
+endif()
+set(CMAKE_INSTALL_RPATH ${BASEPOINT} ${BASEPOINT}/${CMAKE_INSTALL_LIBDIR}
+                        ${BASEPOINT}/../${CMAKE_INSTALL_LIBDIR})
+set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
+
 generate_prefixed_qdmi_headers(${QDMI_PREFIX})
 
 add_library(
