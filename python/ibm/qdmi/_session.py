@@ -25,10 +25,7 @@ from typing import TYPE_CHECKING, TypedDict
 from ._paths import IBM_QDMI_DEVICE_ID
 
 if TYPE_CHECKING:
-    from typing import Unpack
-
     from mqt.core.qdmi import Device
-    from mqt.core.typing import QDMISessionParameters
 
 
 class SessionOptions(TypedDict, total=False):
@@ -42,39 +39,33 @@ class SessionOptions(TypedDict, total=False):
     request_timeout_ms: int | None
 
 
-def open_device(device_id: str = IBM_QDMI_DEVICE_ID, **session: Unpack[SessionOptions]) -> Device:
-    """Open an IBM device using explicit overrides or native session defaults.
-
-    Args:
-        device_id: Installed IBM catalogue ID.
-        **session: Set ``backend_name``, ``api_key`` and ``instance_crn`` to override
-            the catalogue and environment. Use ``request_timeout_ms`` for the
-            per-request timeout. Only override ``base_url`` and ``auth_url``
-            with trusted API and IAM endpoints.
-
-    Returns:
-        The selected device. A fake backend without remote overrides runs locally.
-    """
-    from mqt.core.qdmi import builtin_driver  # ruff: ignore[import-outside-top-level] - MQT Core is optional.
-
-    return builtin_driver.open_device(device_id, **session_parameters(device_id=device_id, **session))
-
-
-def session_parameters(
-    *,
+def open_device(
     device_id: str = IBM_QDMI_DEVICE_ID,
+    *,
     backend_name: str | None = None,
     api_key: str | None = None,
     instance_crn: str | None = None,
     base_url: str | None = None,
     auth_url: str | None = None,
     request_timeout_ms: int | None = None,
-) -> QDMISessionParameters:
-    """Map explicit connection overrides to QDMI session parameters.
+) -> Device:
+    """Open an IBM device session through MQT Core.
+
+    Args:
+        device_id: Installed IBM catalogue ID.
+        backend_name: Backend to select. A fake backend runs locally unless
+            you supply credentials or an endpoint.
+        api_key: IBM Cloud API key.
+        instance_crn: IBM Quantum instance CRN.
+        base_url: Trusted IBM Quantum API endpoint.
+        auth_url: Trusted IBM Cloud IAM endpoint.
+        request_timeout_ms: Timeout in milliseconds for each HTTP request.
 
     Returns:
-        Explicit overrides; native session initialization resolves omitted values.
+        The selected IBM device.
     """
+    from mqt.core.qdmi import builtin_driver  # ruff: ignore[import-outside-top-level] - MQT Core is optional.
+
     from .constants import SessionParameter  # ruff: ignore[import-outside-top-level] - MQT Core is optional.
 
     selected = backend_name
@@ -86,12 +77,13 @@ def session_parameters(
 
         parameters = connection(selected)
         parameters["request_timeout_ms"] = request_timeout_ms
-        return parameters
-    return {
-        "token": api_key,
-        "base_url": base_url,
-        "auth_url": auth_url,
-        "request_timeout_ms": request_timeout_ms,
-        "backend": backend_name,
-        "custom_parameters": None if instance_crn is None else {SessionParameter.INSTANCE_CRN: instance_crn},
-    }
+        return builtin_driver.open_device(device_id, **parameters)
+    return builtin_driver.open_device(
+        device_id,
+        token=api_key,
+        base_url=base_url,
+        auth_url=auth_url,
+        request_timeout_ms=request_timeout_ms,
+        backend=backend_name,
+        custom_parameters=None if instance_crn is None else {SessionParameter.INSTANCE_CRN: instance_crn},
+    )

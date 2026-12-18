@@ -27,6 +27,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.client import HTTPConnection
 from io import BytesIO
 from typing import Literal
+from unittest.mock import Mock
 from urllib.parse import urlsplit
 
 import numpy as np
@@ -36,7 +37,7 @@ import pytest
 pytest.importorskip("qiskit_ibm_runtime")
 
 from mqt.core.mlir import OutputFormat, compile_program
-from mqt.core.qdmi import Job, ProgramFormat
+from mqt.core.qdmi import Job, ProgramFormat, builtin_driver
 from mqt.core.qdmi.builtin_driver import open_device
 from qiskit import QuantumCircuit, qpy, transpile
 from qiskit.circuit import ClassicalRegister, Delay, Parameter, QuantumRegister
@@ -49,7 +50,7 @@ from qiskit_ibm_runtime.results import QuantumProgramResult
 from samplomatic import build
 from samplomatic.transpiler import generate_boxing_pass_manager
 
-from ibm.qdmi._session import session_parameters  # ruff: ignore[import-private-name]
+from ibm import qdmi
 from ibm.qdmi.constants import SessionParameter
 from ibm.qdmi.mock import connection
 from ibm.qdmi.pennylane import IBMDevice
@@ -110,9 +111,12 @@ def test_unknown_fake_fails_locally() -> None:
         IBMBackend(backend_name="fake_does_not_exist")
 
 
-def test_fake_connection_overrides_select_remote_service() -> None:
+def test_fake_connection_overrides_select_remote_service(monkeypatch: pytest.MonkeyPatch) -> None:
     """An explicit endpoint can serve a fake-prefixed backend remotely."""
-    parameters = session_parameters(backend_name="fake_lagos", base_url="http://127.0.0.1:8290")
+    opened = Mock()
+    monkeypatch.setattr(builtin_driver, "open_device", opened)
+    qdmi.open_device(backend_name="fake_lagos", base_url="http://127.0.0.1:8290")
+    parameters = opened.call_args.kwargs
     assert parameters["backend"] == "fake_lagos"
     assert parameters["base_url"] == "http://127.0.0.1:8290"
 
