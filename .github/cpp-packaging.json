@@ -1,0 +1,4 @@
+{
+  "package": "ibm-qdmi-device",
+  "install-prefix": "ibm/qdmi/data"
+}
