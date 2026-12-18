@@ -27,8 +27,8 @@ import-names = [ "ibm.qdmi" ]
 import-namespaces = [ "ibm" ]
 description = "IBM quantum execution through QDMI, Qiskit, and PennyLane"
 readme = "README.md"
-license = "Apache-2.0 WITH LLVM-exception"
-license-files = [ "LICENSE" ]
+license = "Apache-2.0 WITH LLVM-exception AND Apache-2.0 AND MIT AND Zlib"
+license-files = [ "LICENSE", "licenses/LICENSE-*" ]
 requires-python = ">=3.11.5"
 classifiers = [
   "Development Status :: 5 - Production/Stable",

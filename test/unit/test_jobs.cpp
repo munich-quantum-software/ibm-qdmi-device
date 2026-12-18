@@ -22,6 +22,7 @@
 #include "Auth.hpp"
 #include "Http.hpp"
 #include "Job.hpp"
+#include "Storage.hpp"
 
 #include "gtest/gtest.h"
 #include "nlohmann/json.hpp"
@@ -140,6 +141,55 @@ TEST(Results, PreservesShotsAndClassicalBitOrder) {
   EXPECT_EQ(decoded.shots, "101,000,101");
   EXPECT_EQ(decoded.keys, "000,101");
   EXPECT_EQ(decoded.counts, (std::vector<std::size_t>{1, 2}));
+}
+
+TEST(QuantumSystem, SignsClientAndServiceEndpointsWithoutLeakingSecrets) {
+  const ibm::StorageConfiguration config{
+      .endpoint = "http://127.0.0.1:9000",
+      .bucket = "synthetic",
+      .region = "us-east-1",
+      .accessKey = "synthetic-access",
+      .secretKey = "synthetic-secret",
+      .sessionToken = "synthetic-token",
+      .serviceEndpoint = "http://localhost:9000",
+  };
+  for (const bool put : {false, true}) {
+    const auto client = ibm::storageUrl(config, "input_id.json", put, false);
+    const auto service = ibm::storageUrl(config, "input_id.json", put, true);
+    EXPECT_TRUE(
+        client.starts_with("http://127.0.0.1:9000/synthetic/input_id.json?"));
+    EXPECT_TRUE(
+        service.starts_with("http://localhost:9000/synthetic/input_id.json?"));
+    for (const auto* url : {&client, &service}) {
+      EXPECT_NE(url->find("X-Amz-Expires=86400"), std::string::npos);
+      const std::string header = "X-Amz-SignedHeaders=host";
+      const auto start = url->find(header);
+      ASSERT_NE(start, std::string::npos);
+      const auto end = start + header.size();
+      EXPECT_TRUE(end == url->size() || url->at(end) == '&');
+      EXPECT_NE(url->find("X-Amz-Security-Token=synthetic-token"),
+                std::string::npos);
+      EXPECT_NE(url->find("X-Amz-Credential=synthetic-access%2F"),
+                std::string::npos);
+      EXPECT_EQ(url->find("synthetic-secret"), std::string::npos);
+    }
+    EXPECT_NE(client.substr(client.find("X-Amz-Signature=")),
+              service.substr(service.find("X-Amz-Signature=")));
+  }
+  for (const auto* bucket : {"data--x-s3", "data--use1-az1--x-s3"}) {
+    auto express = config;
+    express.bucket = bucket;
+    EXPECT_THROW((void)ibm::storageUrl(express, "input_id.json", false, false),
+                 ibm::Failure);
+  }
+  auto prefixed = config;
+  prefixed.endpoint += "/storage";
+  EXPECT_TRUE(
+      ibm::storageUrl(prefixed, "input_id.json", false, false)
+          .starts_with(
+              "http://127.0.0.1:9000/storage/synthetic/input_id.json?"));
+  EXPECT_NE(ibm::storageUrl(config, "input_id.json", false, false),
+            ibm::storageUrl(config, "input_id.json", true, false));
 }
 
 TEST(Job, RejectsExcessiveRetrievedExecutionsBeforeDecodingQpy) {
