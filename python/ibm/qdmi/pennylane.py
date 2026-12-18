@@ -54,6 +54,8 @@ class IBMDevice(QDMIDevice):
         base_url: Trusted API endpoint override, principally for loopback tests.
         auth_url: Trusted IAM endpoint override, principally for loopback tests.
         request_timeout_ms: Timeout in milliseconds for each transport request.
+        access_mode: cloud (default) or quantum-system.
+        storage_config: Path to the Quantum System S3 configuration file.
         job_parameters: Native QDMI custom job parameters.
     """
 
@@ -71,6 +73,8 @@ class IBMDevice(QDMIDevice):
         base_url: str | None = None,
         auth_url: str | None = None,
         request_timeout_ms: int | None = None,
+        access_mode: str | None = None,
+        storage_config: str | None = None,
         job_parameters: QDMIJobParameters | None = None,
     ) -> None:
         """Open the selected IBM session.
@@ -81,7 +85,17 @@ class IBMDevice(QDMIDevice):
         if device is not None:
             if any(
                 value is not None
-                for value in (device_id, backend_name, api_key, instance_crn, base_url, auth_url, request_timeout_ms)
+                for value in (
+                    device_id,
+                    backend_name,
+                    api_key,
+                    instance_crn,
+                    base_url,
+                    auth_url,
+                    request_timeout_ms,
+                    access_mode,
+                    storage_config,
+                )
             ):
                 msg = "An already-open device is exclusive with connection overrides."
                 raise PennyLaneConfigurationError(msg)
@@ -100,6 +114,8 @@ class IBMDevice(QDMIDevice):
                 base_url=base_url,
                 auth_url=auth_url,
                 request_timeout_ms=request_timeout_ms,
+                access_mode=access_mode,
+                storage_config=storage_config,
             )
             super().__init__(
                 selected_id,
