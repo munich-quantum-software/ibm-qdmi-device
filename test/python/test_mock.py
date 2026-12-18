@@ -31,7 +31,6 @@ from unittest.mock import Mock
 from urllib.parse import urlsplit
 
 import numpy as np
-import pennylane as qml
 import pytest
 
 pytest.importorskip("qiskit_ibm_runtime")
@@ -53,7 +52,6 @@ from samplomatic.transpiler import generate_boxing_pass_manager
 from ibm import qdmi
 from ibm.qdmi.constants import SessionParameter
 from ibm.qdmi.mock import connection
-from ibm.qdmi.pennylane import IBMDevice
 from ibm.qdmi.qiskit import IBMBackend
 
 
@@ -186,18 +184,6 @@ def test_executor_simulates_circuit_and_samplex_items() -> None:
     assert json.loads(stored)["quantum_program"]["passthrough_data"] == {"experiment": "local"}
     retrieved = IBMBackend(backend_name="fake_manila").executor().retrieve_job(job.job_id()).result(timeout=30)
     np.testing.assert_array_equal(retrieved[1]["c"], result[1]["c"])
-
-
-def test_mock_pennylane() -> None:
-    """Framework helpers share the same native mock selection."""
-    device = IBMDevice(wires=1, backend_name="fake_manila")
-
-    @qml.qnode(device, shots=128)
-    def circuit() -> qml.measurements.MeasurementProcess:
-        qml.PauliX(0)
-        return qml.sample(wires=0)
-
-    assert np.all(circuit() == 1)
 
 
 def test_executor_sampler() -> None:

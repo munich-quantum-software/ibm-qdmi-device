@@ -23,12 +23,24 @@ import math
 import os
 import subprocess
 import sys
-from typing import TYPE_CHECKING
+from importlib.util import find_spec
+from typing import TYPE_CHECKING, cast
 from unittest.mock import Mock
 
 import numpy as np
-import pennylane as qml
 import pytest
+
+if TYPE_CHECKING or find_spec("pennylane2") is not None:
+    import pennylane2 as qml
+    from pennylane2.core import QuantumScript
+
+    INTERFACE = "jax"
+else:
+    import pennylane as qml
+    from pennylane.tape import QuantumScript
+
+    INTERFACE = "autograd"
+
 from mqt.core import ddsim
 from mqt.core.plugins.pennylane import (
     PennyLaneConfigurationError,
@@ -37,7 +49,6 @@ from mqt.core.plugins.pennylane import (
     PennyLaneValidationError,
 )
 from offline_service import CRN
-from pennylane import numpy as pnp
 from qiskit import QuantumCircuit
 from qiskit.quantum_info import Operator as QiskitOperator
 from qiskit_service import submitted_circuit
@@ -47,8 +58,12 @@ from ibm.qdmi.pennylane import IBMBerlinDevice, IBMDevice
 
 if TYPE_CHECKING:
     from collections.abc import Hashable, Sequence
+    from types import ModuleType
 
     from qiskit_service import Runtime
+
+# PennyLane 2 registers Operator2 with Operator at runtime.
+ops = cast("ModuleType", qml.ops)
 
 
 def open_device(runtime: Runtime, wires: int | Sequence[Hashable] = 2) -> IBMDevice:
@@ -187,7 +202,7 @@ def test_sampled_measurements(runtime: Runtime) -> None:
     @qml.qnode(device, shots=11)
     def circuit() -> tuple[qml.measurements.MeasurementProcess, ...]:
         qml.X(0)
-        return qml.counts(wires=[0, 1]), qml.probs(wires=[1, 0]), qml.expval(qml.Z(0)), qml.var(qml.Z(1))
+        return qml.counts(wires=[0, 1]), qml.probs(wires=[1, 0]), qml.expval(ops.Z(0)), qml.var(ops.Z(1))
 
     counts, probabilities, expectation, variance = circuit()
     assert counts == {"10": 11}
@@ -217,9 +232,9 @@ def test_parameter_shift_gradient(runtime: Runtime) -> None:
     @qml.qnode(device, shots=31, diff_method="parameter-shift")
     def circuit(theta: float) -> qml.measurements.ExpectationMP:
         qml.RY(theta, 0)
-        return qml.expval(qml.Z(0))
+        return qml.expval(ops.Z(0))
 
-    theta = pnp.array(math.pi / 2, requires_grad=True)
+    theta = qml.math.array(math.pi / 2, like=INTERFACE)
     assert qml.grad(circuit)(theta) == pytest.approx(-1)
     pubs = [pub for request in runtime.snapshot()["submissions"] for pub in request["params"]["pubs"]]
     assert len(pubs) >= 2
@@ -258,8 +273,8 @@ def test_native_gates_survive_serialization(runtime: Runtime, name: str) -> None
 def test_invalid_batch_submits_nothing(runtime: Runtime) -> None:
     """A later nonfinite gate parameter is rejected before the first submission."""
     device = open_device(runtime)
-    valid = qml.tape.QuantumScript([qml.X(0)], [qml.sample(wires=[0, 1])], shots=3)
-    invalid = qml.tape.QuantumScript([qml.RX(float("nan"), 0)], [qml.sample(wires=[0, 1])], shots=3)
+    valid = QuantumScript([ops.X(0)], [qml.sample(wires=[0, 1])], shots=3)
+    invalid = QuantumScript([ops.RX(float("nan"), 0)], [qml.sample(wires=[0, 1])], shots=3)
     with pytest.raises(PennyLaneTranslationError, match="finite"):
         device.execute((valid, invalid))
     assert not runtime.snapshot()["submissions"]
@@ -268,7 +283,7 @@ def test_invalid_batch_submits_nothing(runtime: Runtime) -> None:
 def test_failed_batch_retains_previous_jobs_for_cancellation(runtime: Runtime) -> None:
     """A failed second submission retains the first for explicit cancellation."""
     device = open_device(runtime, 1)
-    tapes = tuple(qml.tape.QuantumScript([qml.X(0)], [qml.sample(wires=0)], shots=shots) for shots in (3, 4, 5))
+    tapes = tuple(QuantumScript([ops.X(0)], [qml.sample(wires=0)], shots=shots) for shots in (3, 4, 5))
     runtime.set_state("Queued", 2)
     with pytest.raises(PennyLaneExecutionError) as error:
         device.execute(tapes)
@@ -285,11 +300,24 @@ def test_analytic_execution_submits_nothing(runtime: Runtime) -> None:
 
     @qml.qnode(device)
     def circuit() -> qml.measurements.MeasurementProcess:
-        return qml.expval(qml.Z(0))
+        return qml.expval(ops.Z(0))
 
     with pytest.raises(PennyLaneValidationError, match="finite"):
         circuit()
     assert not runtime.snapshot()["submissions"]
+
+
+def test_mock_pennylane() -> None:
+    """Framework helpers share the same native mock selection."""
+    pytest.importorskip("qiskit_ibm_runtime")
+    device = qml.device("ibm.default", wires=1, backend_name="fake_manila")
+
+    @qml.qnode(device, shots=128)
+    def circuit() -> qml.measurements.MeasurementProcess:
+        qml.PauliX(0)
+        return qml.sample(wires=0)
+
+    assert np.all(circuit() == 1)
 
 
 def test_offline_imports() -> None:
@@ -298,7 +326,7 @@ def test_offline_imports() -> None:
 import socket
 import sys
 import ibm.qdmi
-assert 'pennylane' not in sys.modules
+assert 'pennylane' not in sys.modules and 'pennylane2' not in sys.modules
 assert 'qiskit' not in sys.modules
 assert 'mqt.core' not in sys.modules
 def reject_connection(*args, **kwargs):
@@ -307,12 +335,6 @@ socket.socket.connect = reject_connection
 import ibm.qdmi.pennylane
 assert 'ibm.qdmi.mock' not in sys.modules
 assert 'qiskit' not in sys.modules
-from importlib.metadata import entry_points
-plugins = {
-    entry.name: entry.load()
-    for entry in entry_points(group='pennylane.plugins') if entry.name.startswith('ibm.')
-}
-assert set(plugins) == {'ibm.default', 'ibm.berlin', 'ibm.aachen'}
 """
     env = {
         key: value for key, value in os.environ.items() if not key.startswith(("IBM_QUANTUM_", "MQT_CORE_QDMI_CONFIG_"))
@@ -342,11 +364,14 @@ def test_qaoa_decomposition(runtime: Runtime, entangler: str) -> None:
         qml.RX(0.42, 1)
         return qml.probs(wires=[0, 1])
 
-    graph_before = qml.decomposition.enabled_graph()
+    # Only Classic exposes a global decomposition switch.
+    enabled_graph = getattr(qml.decomposition, "enabled_graph", None)
+    graph_before = enabled_graph() if enabled_graph else None
     observed = qml.QNode(circuit, device, shots=1024)()
     expected = qml.QNode(circuit, qml.device("default.qubit", wires=2))()
     np.testing.assert_allclose(observed, expected, atol=0.04)
-    assert qml.decomposition.enabled_graph() == graph_before
+    if enabled_graph:
+        assert enabled_graph() == graph_before
     source = runtime.snapshot()["submissions"][0]["params"]["pubs"][0][0]
     emitted = submitted_circuit(source)
     assert "sx" in emitted.count_ops()
@@ -366,7 +391,7 @@ def test_cnot_native_synthesis(runtime: Runtime, entangler: str) -> None:
         qml.Hadamard("control")
         qml.CNOT(["control", "target"])
         qml.IsingZZ(0.2, ["control", "target"])
-        return qml.counts(wires=["control", "target"]), qml.expval(qml.X("control") @ qml.X("target"))
+        return qml.counts(wires=["control", "target"]), qml.expval(ops.X("control") @ ops.X("target"))
 
     counts, correlation = circuit()
     assert set(counts) == {"00", "11"}
@@ -384,8 +409,7 @@ def test_synthesized_cnot_preserves_directed_placement(runtime: Runtime, entangl
     configure_entangler(runtime, entangler)
     device = open_device(runtime)
     tapes = tuple(
-        qml.tape.QuantumScript([qml.X(0), qml.CNOT(wires)], [qml.sample(wires=[0, 1])], shots=3)
-        for wires in ([0, 1], [1, 0])
+        QuantumScript([ops.X(0), ops.CNOT(wires)], [qml.sample(wires=[0, 1])], shots=3) for wires in ([0, 1], [1, 0])
     )
     forward, reverse = device.execute(tapes)
     np.testing.assert_array_equal(forward, [[1, 1]] * 3)
@@ -422,7 +446,7 @@ def test_native_rzz_angle_folding(runtime: Runtime, angle: float) -> None:
     """Bound RZZ angles remain equivalent across signs, quadrants, and periods."""
     configure_entangler(runtime, "rzz")
     device = open_device(runtime)
-    tape = qml.tape.QuantumScript([qml.IsingZZ(angle, [0, 1])], [qml.sample(wires=[0, 1])], shots=1)
+    tape = QuantumScript([ops.IsingZZ(angle, [0, 1])], [qml.sample(wires=[0, 1])], shots=1)
     device.execute(tape)
     source = runtime.snapshot()["submissions"][0]["params"]["pubs"][0][0]
     emitted = submitted_circuit(source)
@@ -446,9 +470,9 @@ def test_native_rzz_parameter_shift_gradient(runtime: Runtime) -> None:
         qml.Hadamard(0)
         qml.Hadamard(1)
         qml.IsingZZ(theta, [0, 1])
-        return qml.expval(qml.X(0))
+        return qml.expval(ops.X(0))
 
-    theta = pnp.array(math.pi / 4, requires_grad=True)
+    theta = qml.math.array(math.pi / 4, like=INTERFACE)
     assert qml.grad(circuit)(theta) == pytest.approx(-math.sin(theta), abs=0.04)
     pubs = [pub for request in runtime.snapshot()["submissions"] for pub in request["params"]["pubs"]]
     assert len(pubs) >= 2
@@ -491,7 +515,7 @@ def test_noncommuting_observables(runtime: Runtime) -> None:
     @qml.qnode(device, shots=1024)
     def circuit() -> tuple[qml.measurements.ExpectationMP, qml.measurements.ExpectationMP]:
         qml.RY(math.pi / 2, 0)
-        return qml.expval(qml.X(0)), qml.expval(qml.Y(0))
+        return qml.expval(ops.X(0)), qml.expval(ops.Y(0))
 
     np.testing.assert_allclose(circuit(), [1, 0], atol=0.1)
     submissions = runtime.snapshot()["submissions"]

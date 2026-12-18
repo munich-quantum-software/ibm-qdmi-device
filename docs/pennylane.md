@@ -14,9 +14,17 @@ compilation, job orchestration, and sample decoding. It provides `ibm.default`,
 
 ## Install
 
+The PennyLane 2 beta requires a standard CPython 3.12–3.14 build on a
+[platform supported by MQT Core](https://mqt.readthedocs.io/projects/core/latest/qdmi/pennylane_device.html#install).
+
 ```console
-uv pip install "ibm-qdmi[pennylane]"
+uv pip install "ibm-qdmi[pennylane2]"
 ```
+
+For PennyLane Classic, install `ibm-qdmi[pennylane]` and use
+`import pennylane as qp`. Both SDKs use the same device names. If both are
+installed, import the SDK you want before loading the device. Restart the Python
+process to switch SDKs.
 
 ## Configure a device
 
@@ -27,7 +35,7 @@ Concrete catalogue IDs keep their backend selection unless `backend_name` is
 supplied.
 
 ```{code-cell} ipython3
-import pennylane as qp
+import pennylane2 as qp
 ```
 
 ```{code-cell} ipython3
@@ -50,14 +58,14 @@ rejects connection overrides. Imports do not open a session or submit work.
 ```{code-cell} ipython3
 :tags: [skip-execution]
 
-@qp.qnode(device)
+@qp.qnode(device, shots=1000)
 def circuit():
     qp.X(0)
     return qp.counts(wires=[0, 1])
 
 
 # This call submits a paid quantum job.
-counts = qp.set_shots(circuit, shots=1000)()
+counts = circuit()
 ```
 
 The `wires` argument labels the circuit's qubits. MQT Core maps them to backend

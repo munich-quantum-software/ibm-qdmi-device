@@ -15,7 +15,7 @@ Select optional framework integrations with extras:
 ```console
 uv pip install "ibm-qdmi[qiskit]"
 uv pip install "ibm-qdmi[executor]"
-uv pip install "ibm-qdmi[pennylane]"
+uv pip install "ibm-qdmi[pennylane2]"
 ```
 
 For local IBM device simulation without Cloud access, install `ibm-qdmi[mock]`.
@@ -23,9 +23,10 @@ See [backend selection](qiskit.md#select-a-backend) for configuration and
 platform requirements.
 
 The `executor` extra adds `qiskit-ibm-runtime` for
-[Executor programs](qiskit.md#optional-executor-primitive). The `qiskit` and
-`pennylane` extras install their respective framework independently. See the
-[dependency overview](dependencies.md) for native libraries and Python extras.
+[Executor programs](qiskit.md#optional-executor-primitive). The `qiskit`,
+`pennylane2` and `pennylane` extras install their respective framework
+independently. See the [dependency overview](dependencies.md) for native
+libraries and Python extras.
 
 Prebuilt wheels are available for Linux (x86_64, aarch64; glibc 2.28 or newer),
 macOS (arm64, 13 or newer), and Windows (x86_64, ARM64). On other platforms, the
@@ -103,7 +104,7 @@ uv venv
 uv pip install .
 uv pip install ".[qiskit]"
 uv pip install ".[executor]"
-uv pip install ".[pennylane]"
+uv pip install ".[pennylane2]"
 ```
 
 ## TLS certificates

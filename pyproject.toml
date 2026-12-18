@@ -65,6 +65,9 @@ mock = [ "ibm-qdmi[executor]" ]
 pennylane = [
   "mqt-core[pennylane]>=4.3.0.dev0",
 ]
+pennylane2 = [
+  "mqt-core[pennylane2]>=4.3.0.dev0",
+]
 qiskit = [ "mqt-core[qiskit]>=4.3.0.dev0", "qiskit>=2.5" ]
 
 [project.urls]
@@ -83,6 +86,11 @@ ibm = "ibm.qdmi"
 "ibm.berlin" = "ibm.qdmi.pennylane:IBMBerlinDevice"
 "ibm.aachen" = "ibm.qdmi.pennylane:IBMAachenDevice"
 
+[project.entry-points."pennylane2.plugins"]
+"ibm.default" = "ibm.qdmi.pennylane:IBMDevice"
+"ibm.berlin" = "ibm.qdmi.pennylane:IBMBerlinDevice"
+"ibm.aachen" = "ibm.qdmi.pennylane:IBMAachenDevice"
+
 
 [dependency-groups]
 dev = [
@@ -94,13 +102,15 @@ dev = [
 ]
 test = [
   { include-group = "test-metadata" },
-  "mqt-core[pennylane,qiskit]>=4.3.0.dev0",
+  "mqt-core[pennylane2,qiskit]>=4.3.0.dev0",
+  "pennylane>=0.45.1,<1; python_version<'3.12' or python_version>='3.15'",
+  "pennylane2>=2.0.0b1,<3; python_version>='3.12' and python_version<'3.15'",
   "qiskit[qasm3-import]>=2.5",
 ]
 docs = [
   "cmake>=3.28",
   "furo>=2025.12.19",
-  "mqt-core[pennylane,qiskit]>=4.3.0.dev0",
+  "mqt-core[pennylane2,qiskit]>=4.3.0.dev0",
   "myst-nb>=1.4",
   "qiskit>=2.5",
   "qiskit-ibm-runtime>=0.50,<0.53",
@@ -114,6 +124,7 @@ build = [
   "scikit-build-core>=1.1",
 ]
 test-metadata = [ "mqt-core>=4.3.0.dev0", "pytest>=9.1.1", "pytest-cov>=7.1", "pytest-xdist>=3.8" ]
+typing = [ { include-group = "dev" }, "pennylane>=0.45.1,<1" ]
 
 
 [tool.scikit-build]
