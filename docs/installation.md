@@ -10,17 +10,12 @@ uv venv
 uv pip install ibm-qdmi
 ```
 
-Select optional framework integrations with extras:
-
-```console
-uv pip install "ibm-qdmi[qiskit]"
-uv pip install "ibm-qdmi[executor]"
-uv pip install "ibm-qdmi[pennylane2]"
-```
+[Choose your SDK](index.md#choose-your-sdk) for the installation commands for
+Qiskit, PennyLane, and CUDA-Q.
 
 For local IBM device simulation without Cloud access, install `ibm-qdmi[mock]`.
-See [backend selection](qiskit.md#select-a-backend) for configuration and
-platform requirements.
+See [local simulation](python_package.md#local-simulation) for setup and
+limitations.
 
 The `executor` extra adds `qiskit-ibm-runtime` for
 [Executor programs](qiskit.md#optional-executor-primitive). The `qiskit`,
@@ -126,9 +121,11 @@ entries set only the backend name. The generic entry requires an explicit
 backend. Supply credentials and the instance CRN when opening a session; the
 catalogue contains neither.
 
-MQT Core users can set `MQT_CORE_QDMI_CONFIG_FILE` to the catalogue path before
-importing its driver. The driver resolves the library relative to that file.
-Move the catalogue and library together when relocating a native installation.
+MQT Core discovers the installed catalogue automatically in Python. For a native
+installation outside the driver’s search paths, set `MQT_CORE_QDMI_CONFIG_FILE`
+to the catalogue path before opening the first device. The driver resolves the
+library relative to that file. Move the catalogue and library together when
+relocating a native installation.
 
 `ibm-qdmi --catalog_path` prints the installed catalogue path without loading a
 device or contacting IBM. See the

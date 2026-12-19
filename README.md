@@ -19,9 +19,8 @@
 **IBM QDMI Device** connects IBM Quantum Platform to the
 [Quantum Device Management Interface (QDMI)](https://github.com/Munich-Quantum-Software-Stack/QDMI),
 a vendor-neutral C API for quantum hardware. The C++20 library handles API-key
-authentication, calibration queries, and the job lifecycle. It submits OpenQASM
-3 circuits and returns ordered shots and histograms. Optional Qiskit and
-PennyLane integrations use the same native interface.
+authentication, calibration queries, and the job lifecycle. It accepts QPY and
+OpenQASM 3 circuits and returns ordered shots and histograms.
 
 Use
 [MQT Core's QDMI guides](https://mqt.readthedocs.io/projects/core/latest/qdmi/)
@@ -42,10 +41,7 @@ Install the package from [PyPI](https://pypi.org/project/ibm-qdmi/) with Python
 
 ```console
 uv venv
-uv pip install ibm-qdmi                # core library and Python entry points
-uv pip install "ibm-qdmi[qiskit]"      # adds the Qiskit backend (IBMBackend)
-uv pip install "ibm-qdmi[executor]"    # adds Executor programs (IBMBackend.executor)
-uv pip install "ibm-qdmi[pennylane2]"   # adds the PennyLane devices
+uv pip install ibm-qdmi
 ```
 
 Prebuilt wheels are available for Linux (x86_64, aarch64), macOS (arm64), and
@@ -60,16 +56,22 @@ as a reference for connection and optional client settings. Supply credentials
 through the process environment or a secret manager; the device does not load
 `.env` files.
 
+The
+[SDK guides](https://ibm-qdmi-device.readthedocs.io/latest/index.html#choose-your-sdk)
+show how to install the dependencies for your SDK and select a device with MQT
+Core 4.3.
+
 ## Where to Start
 
-| I want to…                                   | Guide                                                                                 |
-| :------------------------------------------- | :------------------------------------------------------------------------------------ |
-| Run circuits from **Python / Qiskit**        | [Qiskit Integration](https://ibm-qdmi-device.readthedocs.io/latest/qiskit.html)       |
-| Execute **PennyLane** QNodes                 | [PennyLane Integration](https://ibm-qdmi-device.readthedocs.io/latest/pennylane.html) |
-| Coordinate workloads with Slurm              | [MQSC Orchestrator](https://github.com/munich-quantum-software/orchestrator)          |
-| Integrate the **C++ library** directly       | [Usage Guide](https://ibm-qdmi-device.readthedocs.io/latest/api.html)                 |
-| Understand the Python package's entry points | [Python Package](https://ibm-qdmi-device.readthedocs.io/latest/python_package.html)   |
-| Contribute to the project                    | [Contributing](https://ibm-qdmi-device.readthedocs.io/latest/contributing.html)       |
+| I want to…                                   | Guide                                                                               |
+| :------------------------------------------- | :---------------------------------------------------------------------------------- |
+| Run a Qiskit circuit                         | [Qiskit](https://ibm-qdmi-device.readthedocs.io/latest/qiskit.html)                 |
+| Execute a PennyLane QNode                    | [PennyLane](https://ibm-qdmi-device.readthedocs.io/latest/pennylane.html)           |
+| Sample a CUDA-Q kernel                       | [CUDA-Q](https://ibm-qdmi-device.readthedocs.io/latest/cudaq.html)                  |
+| Coordinate workloads with Slurm              | [MQSC Orchestrator](https://github.com/munich-quantum-software/orchestrator)        |
+| Integrate the **C++ library** directly       | [Usage Guide](https://ibm-qdmi-device.readthedocs.io/latest/api.html)               |
+| Understand the Python package's entry points | [Python Package](https://ibm-qdmi-device.readthedocs.io/latest/python_package.html) |
+| Contribute to the project                    | [Contributing](https://ibm-qdmi-device.readthedocs.io/latest/contributing.html)     |
 
 ## Contributing
 
