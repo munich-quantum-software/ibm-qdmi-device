@@ -86,7 +86,7 @@ def serve() -> Generator[Service, None, None]:
     state = Service()
 
     class Handler(BaseHTTPRequestHandler):
-        def log_message(self, format: str, *args: object) -> None:  # ruff: ignore[builtin-argument-shadowing]
+        def log_message(self, format: str, *args: object) -> None:  # ruff: ignore[builtin-parameter-shadowing]
             """Suppress request logging, including authentication data."""
 
         def respond(self, body: bytes) -> None:

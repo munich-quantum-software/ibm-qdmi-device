@@ -273,7 +273,7 @@ def _server(name: str, port: int = 0) -> tuple[HTTPServer, QDMISessionParameters
     runtime = _Runtime(name)
 
     class Handler(BaseHTTPRequestHandler):
-        def log_message(self, format: str, *args: object) -> None:  # ruff: ignore[builtin-argument-shadowing]
+        def log_message(self, format: str, *args: object) -> None:  # ruff: ignore[builtin-parameter-shadowing]
             """Keep request contents out of logs."""
 
         def respond(self) -> None:

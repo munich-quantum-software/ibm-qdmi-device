@@ -105,16 +105,16 @@ def validate_execution(open_backend: Callable[[], IBMBackend], *, timeout: int =
                     failure = "retrieval mismatch"
                 else:
                     success = True
-    except Exception:  # ruff: ignore[blind-except] -- report only the fixed stage, never native exception values
+    except Exception:  # ruff: ignore[catch-exception-or-base-exception] -- report only the fixed stage, never native exception values
         failure = category
     finally:
         if job is not None and not success:
             try:
                 job.cancel()
-            except Exception:  # ruff: ignore[blind-except] -- cancellation can race with completion
+            except Exception:  # ruff: ignore[catch-exception-or-base-exception] -- cancellation can race with completion
                 try:
                     terminal = job.check() in {Job.Status.DONE, Job.Status.FAILED, Job.Status.CANCELED}
-                except Exception:  # ruff: ignore[blind-except] -- a failed status lookup leaves cancellation unconfirmed
+                except Exception:  # ruff: ignore[catch-exception-or-base-exception] -- a failed status lookup leaves cancellation unconfirmed
                     terminal = False
                 if not terminal:
                     failure = f"{failure or category}; cancellation failed"

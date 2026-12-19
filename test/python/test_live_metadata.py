@@ -52,7 +52,7 @@ def test_live_metadata(backend: str) -> None:
             validate_backend(api, backend, BACKENDS[backend], {1: key, 999999995: backend, 999999996: crn})
     except MetadataError as error:
         failure = str(error)
-    except Exception:  # ruff: ignore[blind-except] -- never expose unexpected native or credential diagnostics
+    except Exception:  # ruff: ignore[catch-exception-or-base-exception] -- never expose unexpected native or credential diagnostics
         failure = "live metadata: unexpected failure"
     # Raise outside the handler so pytest cannot render the original exception chain.
     if failure is not None:
