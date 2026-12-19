@@ -61,7 +61,7 @@ def keep_alive() -> Iterator[KeepAliveService]:
             super().setup()
             self.connection.settimeout(0.5)
 
-        def log_message(self, format: str, *args: object) -> None:  # ruff: ignore[builtin-argument-shadowing]
+        def log_message(self, format: str, *args: object) -> None:  # ruff: ignore[builtin-parameter-shadowing]
             """Suppress synthetic authentication values."""
 
         def respond(self, body: bytes) -> None:

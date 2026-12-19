@@ -39,7 +39,7 @@ def test_quantum(backend: str) -> None:
     failure = None
     try:
         failure = validate_execution(lambda: IBMBackend(backend_name=backend, api_key=key, instance_crn=crn))
-    except Exception:  # ruff: ignore[blind-except] -- never expose native or credential diagnostics
+    except Exception:  # ruff: ignore[catch-exception-or-base-exception] -- never expose native or credential diagnostics
         failure = "unexpected failure"
     if failure is not None:
         pytest.fail(f"quantum: {failure}", pytrace=False)
