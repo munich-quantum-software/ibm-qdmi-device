@@ -49,7 +49,8 @@ initialization leaves the session configurable and safe to free.
 | `QDMI_DEVICE_SESSION_PARAMETER_BASEURL`          | Optional API root ending in `/api`, without `/v1`. Defaults from the CRN region.                            |
 | `QDMI_DEVICE_SESSION_PARAMETER_AUTHURL`          | Optional full IAM token endpoint; defaults to `https://iam.cloud.ibm.com/identity/token`.                   |
 
-Pass `request_timeout_ms` to the Qiskit or PennyLane adapter to set this limit.
+Pass `request_timeout_ms` to `IBMBackend` or `IBMDevice`. With CUDA-Q, use
+[MQT Core's session settings](https://mqt.readthedocs.io/projects/core/latest/qdmi/driver.html#set-session-parameters).
 
 Default API roots are `https://quantum.cloud.ibm.com/api` for `us-east` and
 `https://eu-de.quantum.cloud.ibm.com/api` for `eu-de`. Other regions require an
@@ -376,8 +377,8 @@ the normal submission error contract and is never retried.
 ## Python package
 
 See the [Python package guide](python_package.md) for installed paths, package
-metadata, and the information CLI. The optional [Qiskit integration](qiskit.md)
-exposes `ibm.qdmi.qiskit.IBMBackend` through MQT Core's shared adapter.
+metadata, and the information CLI. To run a program,
+[choose your SDK](index.md#choose-your-sdk).
 
 ### Executor extension
 

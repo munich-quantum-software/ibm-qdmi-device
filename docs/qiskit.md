@@ -6,21 +6,20 @@ language_info:
   name: python
 ---
 
-# Qiskit integration
+# Qiskit
 
-{py:class}`~ibm.qdmi.qiskit.IBMBackend` adapts the installed native device
-through MQT Core's `QDMIBackend` and `QDMIJob`. See the
-[MQT Core Qiskit guide](https://mqt.readthedocs.io/projects/core/latest/qdmi/qdmi_backend.html)
-for parameter binding, batches, primitives, and result handling. Install the IBM
-extra:
+Use `IBMBackend` to run a circuit locally with a fake backend or submit it to
+IBM Quantum.
+
+## Install
 
 ```console
 uv pip install "ibm-qdmi[qiskit]"
 ```
 
-Importing the adapter is offline. Constructing a remote backend reads live
-metadata; remote execution creates paid quantum jobs and requires authorized IBM
-access.
+You can [run locally](#run-locally) without an IBM account. Connecting to a
+remote backend reads its metadata. Submitting a job to IBM Quantum can incur
+charges.
 
 ## Select a backend
 
@@ -50,7 +49,10 @@ adapts an already-open device and rejects connection overrides. `device_id` and
 `provider` can supply identity metadata for that device; registered devices also
 support the inherited `IBMBackend.from_device_id()` factory.
 
-For local development, install the optional mock support:
+### Run locally
+
+Install the mock extra to follow the examples below without submitting jobs to
+IBM Quantum.
 
 ```console
 uv pip install 'ibm-qdmi[mock]'
@@ -60,37 +62,13 @@ uv pip install 'ibm-qdmi[mock]'
 backend = IBMBackend(backend_name="fake_manila")
 ```
 
-The backend uses Runtime's bundled
-[fake device snapshots](https://quantum.cloud.ibm.com/docs/en/api/qiskit-ibm-runtime/fake-provider)
-and runs QPY or OpenQASM 3 Sampler jobs and Executor programs through the
-installed native device. The same transpilation, Sampler, Estimator, and
-Executor interfaces work locally; PennyLane's `IBMDevice` accepts `backend_name`
-as well. No IBM account is needed. `IBM_QUANTUM_BACKEND=fake_manila` also
-selects a fake for `ibm.default`; explicit connection settings instead select a
-remote service. Unknown fake names fail locally.
-
-The mock parses OpenQASM 3 in MQT Core's default compatibility mode. Unwritten
-classical output bits read as zero. Assign every output bit explicitly when
-targeting other execution environments.
-
-Fake metadata supplies connectivity and calibration properties; MQT Core samples
-ideal circuits without noise. Use small workloads: simulation can grow
-exponentially with circuit size. The mock rejects server-side Sampler decoupling
-and twirling. Literal delays advance the circuit without changing its ideal
-state. The mock checks circuits against the selected device’s instruction set
-and rejects nonliteral delays. Executor jobs on the mock require per-shot qubit
-initialization and cannot return scheduler timing or stretch values. The mock
-returns classified Executor measurements. Requests are limited to 16 MiB.
-Pending jobs can be cancelled; running simulations finish normally. One loopback
-service per fake stays alive until process exit, so another backend object can
-retrieve its jobs. The service binds to `127.0.0.1` with a temporary credential;
-include that address in `no_proxy` if an HTTP proxy is configured.
+This selects a [local simulator](python_package.md#local-simulation) with the
+connectivity of the Manila backend. It requires no IBM account.
 
 ## Compile and execute
 
-Follow MQT Core's
-[compile-and-run guide](https://mqt.readthedocs.io/projects/core/latest/qdmi/qdmi_backend.html)
-with the selected IBM backend:
+The following examples use the local `fake_manila` backend selected above.
+Replace it with a remote backend only if you intend to submit paid jobs.
 
 ```{code-cell} ipython3
 from qiskit import QuantumCircuit
@@ -104,23 +82,20 @@ job = backend.run(compiled, shots=128, memory=True)
 result = job.result()
 counts = result.get_counts()
 shots = result.get_memory()
+print(counts)
 ```
 
-The backend uses QPY, preserving conditions, global phase, classical registers,
-and physical indices. Direct QDMI submissions also accept OpenQASM 3 with
-physical indices and conditional operations. Results preserve circuit names,
-metadata, classical register boundaries, and bit order. Unsupported
-instructions, unbound parameters, and invalid site tuples fail before
-submission.
+The backend uses QPY for native circuits. Direct QDMI submissions also accept
+OpenQASM 3 with physical qubit indices. See
+[MQT Core's Qiskit guide](https://mqt.readthedocs.io/projects/core/latest/qdmi/qdmi_backend.html#track-jobs)
+for register ordering, shared classical bits, and result metadata.
 
 `run()` validates and serializes native instructions; it does not compile or
 route them. Qiskit's `transpile(circuit, backend)` uses the same target as the
 Executor primitives, including native `delay` on devices that advertise it.
 
 Submit scheduled circuits with literal delays through `backend.run()`. Qiskit
-converts numeric SI durations to backend ticks during transpilation. Until an
-MQT Core release includes delay serialization, install the pinned revision from
-the IBM QDMI device checkout with `uv sync --locked --no-dev --extra qiskit`.
+converts numeric SI durations to backend ticks during transpilation.
 
 ```{code-cell} ipython3
 from qiskit import QuantumCircuit, transpile
@@ -170,11 +145,15 @@ Timeouts and freeing local handles do not cancel remote jobs; cancel explicitly
 when abandoning pending work. See
 [native job contracts](api.md#jobs-and-results).
 
-`backend.sampler()` and `backend.estimator()` use Qiskit's backend primitives.
-Each expanded native job has its own execution cap. Agree on a total budget
-before running parameter sweeps or observable sets. IBM Runtime sessions,
-batching modes, mitigation controls, and provider-specific Runtime primitives
-are outside this interface.
+## Use Qiskit primitives
+
+`backend.sampler()` and `backend.estimator()` use
+[MQT Core's Qiskit primitives](https://mqt.readthedocs.io/projects/core/latest/qdmi/qdmi_backend.html#use-qiskit-primitives).
+Both submit through the same IBM backend as `backend.run()`. Each expanded
+native job has its own execution cap. Agree on a total budget before running
+parameter sweeps or observable sets. IBM Runtime sessions, batching modes,
+mitigation controls, and provider-specific Runtime primitives are outside this
+interface.
 
 ## Optional Executor primitive
 
