@@ -6,30 +6,29 @@ language_info:
   name: python
 ---
 
-# PennyLane integration
+# PennyLane
 
-{py:class}`~ibm.qdmi.pennylane.IBMDevice` uses MQT Core's PennyLane adapter for
-compilation, job orchestration, and sample decoding. It provides `ibm.default`,
-`ibm.berlin`, and `ibm.aachen` as PennyLane device names.
+Use `ibm.berlin` or `ibm.aachen` as the PennyLane device name. To select another
+backend, use `ibm.default` and pass its name to
+{py:class}`~ibm.qdmi.pennylane.IBMDevice` with `backend_name`.
 
 ## Install
 
-The PennyLane 2 beta requires a standard CPython 3.12–3.14 build on a
-[platform supported by MQT Core](https://mqt.readthedocs.io/projects/core/latest/qdmi/pennylane_device.html#install).
+For PennyLane 2, install the `pennylane2` extra.
 
 ```console
 uv pip install "ibm-qdmi[pennylane2]"
 ```
 
 For PennyLane Classic, install `ibm-qdmi[pennylane]` and use
-`import pennylane as qp`. Both SDKs use the same device names. If both are
-installed, import the SDK you want before loading the device. Restart the Python
-process to switch SDKs.
+`import pennylane as qp`. Both versions use the same device names. See
+[MQT Core's platform and version requirements](https://mqt.readthedocs.io/projects/core/latest/qdmi/pennylane_device.html#supported-platforms-and-pennylane-classic)
+before choosing an environment.
 
 ## Configure a device
 
 Set `IBM_QUANTUM_API_KEY` and `IBM_QUANTUM_INSTANCE_CRN` as described in
-[backend configuration](qiskit.md#select-a-backend). The generic `ibm.default`
+[session configuration](api.md#session-configuration). The generic `ibm.default`
 device also requires `IBM_QUANTUM_BACKEND` or an explicit `backend_name`.
 Concrete catalogue IDs keep their backend selection unless `backend_name` is
 supplied.
@@ -47,11 +46,14 @@ device = qp.device("ibm.berlin", wires=2)
 
 Supply `api_key`, `instance_crn`, and `backend_name` to override connection
 settings. Omitted arguments use the native session configuration; a configured
-authentication file takes precedence over `IBM_QUANTUM_API_KEY`. See
-[session configuration](api.md#session-configuration).
+authentication file takes precedence over `IBM_QUANTUM_API_KEY`.
 
 `IBMDevice(device=opened_device, wires=2)` adapts an open QDMI device and
 rejects connection overrides. Imports do not open a session or submit work.
+
+To run locally without an IBM account, install `ibm-qdmi[mock]` and use
+`qp.device("ibm.default", backend_name="fake_manila", wires=2)`. See the
+[local simulator limits](python_package.md#local-simulation).
 
 ## Run a QNode
 
@@ -64,19 +66,18 @@ def circuit():
     return qp.counts(wires=[0, 1])
 
 
-# This call submits a paid quantum job.
-counts = circuit()
+# On ibm.berlin, this call submits a paid quantum job.
+print(circuit())
 ```
 
-The `wires` argument labels the circuit's qubits. MQT Core maps them to backend
-qubits and returns samples in the order requested by each measurement. The
-compiler uses the advertised gate placements and parameter ranges, including
-fractional RZZ bounds.
+On the local simulator, all 1,000 shots give `10`. On hardware, noise can change
+the counts. MQT Core maps wires to physical qubits using the backend's gate
+placements and parameter ranges, including fractional RZZ bounds.
 
-## Supported scope
+## Execution options
 
 The adapter runs finite-shot QNodes. Pass `max_execution_time` in seconds and
-`dynamical_decoupling` as a mapping to `IBMDevice` or `qml.device`. For raw
+`dynamical_decoupling` as a mapping to `IBMDevice` or `qp.device`. For raw
 `job_parameters` mappings, use MQT Core's generic `QDMIDevice`. See the
 [native API](api.md) for submission limits and the execution-time cap, and the
 [MQT Core PennyLane guide](https://mqt.readthedocs.io/projects/core/latest/qdmi/pennylane_device.html)

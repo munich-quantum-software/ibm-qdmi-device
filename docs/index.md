@@ -6,24 +6,37 @@ It lets applications query backends and run quantum circuits through a shared
 device interface.
 
 The C++20 library handles API-key authentication, calibration queries, and the
-job lifecycle. It submits OpenQASM 3 circuits and returns ordered shots and
-histograms. The Python package includes the native library and optional Qiskit
-and PennyLane integrations.
+job lifecycle. It accepts QPY and OpenQASM 3 circuits and returns ordered shots
+and histograms.
 
-See
-[MQT Core's QDMI guides](https://mqt.readthedocs.io/projects/core/latest/qdmi/)
-for application workflows and local simulation. Use
+Use
 [MQSC Orchestrator](https://github.com/munich-quantum-software/orchestrator)
 for Slurm integration. This documentation covers IBM configuration and device
 behavior.
+
+## Choose your SDK
+
+You can [try a fake backend locally](python_package.md#local-simulation) without
+an IBM account. For hardware, set `IBM_QUANTUM_API_KEY` and
+`IBM_QUANTUM_INSTANCE_CRN` as described in
+[session configuration](api.md#session-configuration). Choose a backend
+available to your instance, such as `ibm.berlin` or `ibm.aachen`.
+
+| SDK                       | What you can do                                                       |
+| ------------------------- | --------------------------------------------------------------------- |
+| [Qiskit](qiskit.md)       | Run circuits on a local fake backend or use IBM Sampler and Executor. |
+| [PennyLane](pennylane.md) | Run finite-shot QNodes and configure dynamical decoupling.            |
+| [CUDA-Q](cudaq.md)        | Sample a kernel on a backend available to your IBM instance.          |
+
+To try your SDK locally without an account, follow the
+[MQT Core 4.3 SDK guides](https://mqt.readthedocs.io/projects/core/latest/qdmi/index.html#sdk-adapters)
+and run the Bell circuit on the DDSIM simulator.
 
 ## Where to start
 
 | I want to…                                   | Start here                            |
 | :------------------------------------------- | :------------------------------------ |
 | Install the native library or Python package | [Installation](installation.md)       |
-| Run circuits from Python / Qiskit            | [Qiskit integration](qiskit.md)       |
-| Execute PennyLane QNodes                     | [PennyLane integration](pennylane.md) |
 | Configure native sessions and manage jobs    | [Usage guide](api.md)                 |
 | Locate installed files and discover devices  | [Python package](python_package.md)   |
 | Build and test the project                   | [Development](development.md)         |
@@ -38,6 +51,7 @@ behavior.
 installation
 qiskit
 pennylane
+cudaq
 Usage guide <api>
 python_package
 CHANGELOG

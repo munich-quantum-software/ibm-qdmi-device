@@ -41,9 +41,9 @@ bundled in the IBM wheel.
 | `executor`   | `qiskit` extra and [Qiskit IBM Runtime] | Executor encoding                                   |
 | `mock`       | `executor` extra                        | Local simulation with official fake-device metadata |
 
-Qiskit and PennyLane can be installed independently. MQT Core's extras define
-their supported versions; [package metadata] records all dependency bounds. See
-[installation](installation.md#python-package) to select extras.
+For [CUDA-Q](cudaq.md), install `mqt-core[cudaq]>=4.3` alongside `ibm-qdmi`. See
+[Choose your SDK](index.md#choose-your-sdk) for installation and usage.
+[Package metadata] records the dependency bounds.
 
 ## Build dependencies
 
