@@ -311,6 +311,8 @@ disable_warnings = [
   "no-sysmon",
 ]
 core = "sysmon"
+patch = [ "subprocess" ]
+sigterm = true
 
 [tool.coverage.paths]
 source = [ "python/ibm/qdmi", "*/site-packages/ibm/qdmi" ]

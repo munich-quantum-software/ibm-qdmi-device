@@ -23,7 +23,7 @@ import os
 
 import pytest
 from metadata_checks import BACKENDS, check_qdmi_version, validate_backend
-from native_support import MetadataError, load_native
+from native_support import BACKEND, INSTANCE_CRN, MetadataError, load_native
 
 
 @pytest.mark.parametrize("version", ["1.4.0", "1.4.10"])
@@ -49,7 +49,7 @@ def test_live_metadata(backend: str) -> None:
     failure = None
     try:
         with load_native() as api:
-            validate_backend(api, backend, BACKENDS[backend], {1: key, 999999995: backend, 999999996: crn})
+            validate_backend(api, backend, BACKENDS[backend], {1: key, BACKEND: backend, INSTANCE_CRN: crn})
     except MetadataError as error:
         failure = str(error)
     except Exception:  # ruff: ignore[catch-exception-or-base-exception] -- never expose unexpected native or credential diagnostics

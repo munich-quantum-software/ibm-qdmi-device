@@ -28,9 +28,6 @@ __all__ = ["DeviceProperty", "JobParameter", "JobResult", "ProgramFormat", "Sess
 class SessionParameter:
     """IBM-specific QDMI session parameters."""
 
-    #: IBM backend name for the session.
-    BACKEND: Final = CustomSessionParameter.CUSTOM1
-
     #: IBM Cloud instance CRN for the session.
     INSTANCE_CRN: Final = CustomSessionParameter.CUSTOM2
 

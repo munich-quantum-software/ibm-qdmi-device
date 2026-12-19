@@ -27,7 +27,7 @@ from urllib.parse import parse_qs
 import metadata_checks
 import pytest
 from metadata_checks import validate_backend
-from native_support import MetadataError, Native
+from native_support import BACKEND, INSTANCE_CRN, MetadataError, Native
 from offline_service import CRN, Service
 
 pytestmark = pytest.mark.integration
@@ -147,7 +147,7 @@ def test_native_environment_and_session_isolation(
     monkeypatch.setenv("IBM_QUANTUM_INSTANCE_CRN", CRN)
     monkeypatch.setenv("IBM_QUANTUM_BACKEND", "ibm_test")
     with native.session(parameters) as first, native.session(parameters) as second:
-        for parameter in (1, 2, 7, 999999995, 999999996):
+        for parameter in (1, 2, 7, BACKEND, INSTANCE_CRN):
             assert native.set(first, parameter, 0, None) == 0
         assert service.requests == []
         assert native.init(first) == 0
@@ -162,7 +162,7 @@ def test_native_environment_and_session_isolation(
     assert keys == [["first-synthetic-key"], ["second-synthetic-key"]]
 
 
-@pytest.mark.parametrize(("parameter", "expected"), [(1, -8), (999999995, -7), (999999996, -7)])
+@pytest.mark.parametrize(("parameter", "expected"), [(1, -8), (BACKEND, -7), (INSTANCE_CRN, -7)])
 def test_explicit_values_override_environment(
     native: Native, service: Service, monkeypatch: pytest.MonkeyPatch, parameter: int, expected: int
 ) -> None:

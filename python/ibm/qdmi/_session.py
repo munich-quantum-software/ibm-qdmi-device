@@ -84,9 +84,6 @@ def open_device(
         base_url=base_url,
         auth_url=auth_url,
         request_timeout_ms=request_timeout_ms,
-        custom_parameters={
-            slot: value
-            for slot, value in ((SessionParameter.BACKEND, backend_name), (SessionParameter.INSTANCE_CRN, instance_crn))
-            if value is not None
-        },
+        backend=backend_name,
+        custom_parameters=None if instance_crn is None else {SessionParameter.INSTANCE_CRN: instance_crn},
     )

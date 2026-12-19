@@ -27,6 +27,7 @@ from threading import Barrier, Thread
 from typing import TYPE_CHECKING
 
 import pytest
+from native_support import INSTANCE_CRN
 from offline_service import LoopbackHTTPServer, Service
 
 if TYPE_CHECKING:
@@ -115,7 +116,7 @@ def test_reads_reuse_connections_without_request_state(native: Native, keep_aliv
         parameters = {
             **keep_alive.parameters,
             1: suffix,
-            999999996: keep_alive.parameters[999999996].replace("instance", suffix),
+            INSTANCE_CRN: keep_alive.parameters[INSTANCE_CRN].replace("instance", suffix),
         }
         with native.session(parameters) as session:
             assert native.init(session) == 0
@@ -123,7 +124,7 @@ def test_reads_reuse_connections_without_request_state(native: Native, keep_aliv
             assert "Cookie" not in headers
             if method == "GET":
                 assert headers["Authorization"] == f"Bearer {suffix}"
-                assert headers["Service-CRN"] == parameters[999999996]
+                assert headers["Service-CRN"] == parameters[INSTANCE_CRN]
                 assert body == b""
             else:
                 assert "Authorization" not in headers

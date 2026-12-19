@@ -117,7 +117,7 @@ def test_fake_connection_overrides_select_remote_service(monkeypatch: pytest.Mon
     monkeypatch.setattr(builtin_driver, "open_device", opened)
     qdmi.open_device(backend_name="fake_lagos", base_url="http://127.0.0.1:8290")
     parameters = opened.call_args.kwargs
-    assert parameters["custom_parameters"] == {SessionParameter.BACKEND: "fake_lagos"}
+    assert parameters["backend"] == "fake_lagos"
     assert parameters["base_url"] == "http://127.0.0.1:8290"
 
 
@@ -399,7 +399,6 @@ def test_standalone_service() -> None:
         assert process.stdout is not None
         parameters = json.loads(process.stdout.readline())
         parameters["custom_parameters"] = {
-            SessionParameter.BACKEND: parameters.pop("custom1"),
             SessionParameter.INSTANCE_CRN: parameters.pop("custom2"),
         }
         backend = IBMBackend(device=open_device("ibm.default", **parameters))

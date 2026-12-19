@@ -316,6 +316,7 @@ def _server(name: str, port: int = 0) -> tuple[HTTPServer, QDMISessionParameters
     server = HTTPServer(("127.0.0.1", port), Handler)
     url = f"http://127.0.0.1:{server.server_port}"
     return server, {
+        "backend": name,
         "base_url": url,
         "auth_url": url + "/auth",
         "token": runtime.token,
@@ -344,7 +345,7 @@ def connection(name: str) -> QDMISessionParameters:
             Thread(target=server.serve_forever, daemon=True).start()
             _SERVICES[name] = server, parameters
         parameters = _SERVICES[name][1].copy()
-        parameters["custom_parameters"] = {SessionParameter.BACKEND: name, SessionParameter.INSTANCE_CRN: _CRN}
+        parameters["custom_parameters"] = {SessionParameter.INSTANCE_CRN: _CRN}
         return parameters
 
 
@@ -359,7 +360,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     except ValueError as error:
         parser.error(str(error))
     # Native clients read the flat JSON fields used by the device catalogue.
-    settings = {**parameters, "custom1": args.backend_name, "custom2": _CRN}
+    settings = {**parameters, "custom2": _CRN}
     print(json.dumps(settings), flush=True)  # ruff: ignore[print] -- native client startup protocol
     with server, suppress(KeyboardInterrupt):
         server.serve_forever()

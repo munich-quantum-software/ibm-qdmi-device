@@ -41,7 +41,7 @@ TEST(Session, ValidatesConfigurationAndLifetime) {
                 session, QDMI_DEVICE_SESSION_PARAMETER_TOKEN, 1, ""),
             QDMI_SUCCESS);
   ASSERT_EQ(IBM_QDMI_device_session_set_parameter(
-                session, QDMI_DEVICE_SESSION_PARAMETER_CUSTOM1, 1, ""),
+                session, QDMI_DEVICE_SESSION_PARAMETER_BACKEND, 1, ""),
             QDMI_SUCCESS);
   EXPECT_EQ(IBM_QDMI_device_session_init(session), QDMI_ERROR_PERMISSIONDENIED);
   EXPECT_EQ(IBM_QDMI_device_session_set_parameter(
