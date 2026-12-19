@@ -21,19 +21,18 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, ClassVar
 
-try:
-    from mqt.core.plugins.pennylane import PennyLaneConfigurationError
-    from mqt.core.plugins.pennylane.device import QDMIDevice
-except ImportError as error:
-    msg = "Install 'ibm-qdmi[pennylane]' to use IBMDevice."
-    raise ImportError(msg) from error
+from mqt.core.plugins.pennylane.device import QDMIDevice
+from mqt.core.plugins.pennylane.exceptions import PennyLaneConfigurationError
 
 from . import IBM_QDMI_DEVICE_ID, job_parameters, open_device
 
 if TYPE_CHECKING:
     from collections.abc import Hashable, Mapping, Sequence
+    from typing import Unpack
 
     from mqt.core.qdmi import Device
+
+    from . import SessionOptions
 
 __all__ = ["IBMAachenDevice", "IBMBerlinDevice", "IBMDevice"]
 
@@ -46,14 +45,9 @@ class IBMDevice(QDMIDevice):
             device qubits during compilation. Defaults to all backend qubits.
         device_id: Catalogue ID; defaults to the entry point's stable IBM ID.
         device: An already-open device, exclusive with connection overrides.
-        backend_name: Backend override; otherwise use environment or catalogue defaults.
-        api_key: IBM Cloud API key; defaults to ``IBM_QUANTUM_API_KEY``.
-        instance_crn: Instance CRN; defaults to ``IBM_QUANTUM_INSTANCE_CRN``.
-        base_url: Trusted API endpoint override, principally for loopback tests.
-        auth_url: Trusted IAM endpoint override, principally for loopback tests.
-        request_timeout_ms: Timeout in milliseconds for each transport request.
         max_execution_time: QPU execution time limit in seconds.
         dynamical_decoupling: IBM Sampler dynamical decoupling options.
+        **session: Connection settings accepted by :func:`ibm.qdmi.open_device`.
     """
 
     qdmi_device_id: ClassVar[str] = IBM_QDMI_DEVICE_ID
@@ -64,24 +58,16 @@ class IBMDevice(QDMIDevice):
         *,
         device_id: str | None = None,
         device: Device | None = None,
-        backend_name: str | None = None,
-        api_key: str | None = None,
-        instance_crn: str | None = None,
-        base_url: str | None = None,
-        auth_url: str | None = None,
-        request_timeout_ms: int | None = None,
         max_execution_time: int | None = None,
         dynamical_decoupling: Mapping[str, object] | None = None,
+        **session: Unpack[SessionOptions],
     ) -> None:
         """Open the selected IBM session.
 
         Raises:
             PennyLaneConfigurationError: Invalid job options or conflicting connection overrides.
         """
-        if device is not None and any(
-            value is not None
-            for value in (device_id, backend_name, api_key, instance_crn, base_url, auth_url, request_timeout_ms)
-        ):
+        if device is not None and (device_id is not None or any(value is not None for value in session.values())):
             msg = "An already-open device is exclusive with connection overrides."
             raise PennyLaneConfigurationError(msg)
         try:
@@ -89,15 +75,7 @@ class IBMDevice(QDMIDevice):
                 max_execution_time=max_execution_time, dynamical_decoupling=dynamical_decoupling
             )
             if device is None:
-                device = open_device(
-                    self.qdmi_device_id if device_id is None else device_id,
-                    backend_name=backend_name,
-                    api_key=api_key,
-                    instance_crn=instance_crn,
-                    base_url=base_url,
-                    auth_url=auth_url,
-                    request_timeout_ms=request_timeout_ms,
-                )
+                device = open_device(self.qdmi_device_id if device_id is None else device_id, **session)
         except (IndexError, RuntimeError, TypeError, ValueError) as error:
             raise PennyLaneConfigurationError(str(error)) from error
         super().__init__(device=device, wires=wires, job_parameters=parameters)
