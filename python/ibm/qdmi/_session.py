@@ -20,44 +20,73 @@
 from __future__ import annotations
 
 import os
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, TypedDict
 
-from . import IBM_QDMI_DEVICE_ID
+from ._paths import IBM_QDMI_DEVICE_ID
 
 if TYPE_CHECKING:
-    from mqt.core.typing import QDMISessionParameters
+    from mqt.core.qdmi import Device
 
 
-def session_parameters(
-    *,
+class SessionOptions(TypedDict, total=False):
+    """Connection settings accepted by the IBM adapters."""
+
+    backend_name: str | None
+    api_key: str | None
+    instance_crn: str | None
+    base_url: str | None
+    auth_url: str | None
+    request_timeout_ms: int | None
+
+
+def open_device(
     device_id: str = IBM_QDMI_DEVICE_ID,
+    *,
     backend_name: str | None = None,
     api_key: str | None = None,
     instance_crn: str | None = None,
     base_url: str | None = None,
     auth_url: str | None = None,
     request_timeout_ms: int | None = None,
-) -> QDMISessionParameters:
-    """Map explicit connection overrides to QDMI session parameters.
+) -> Device:
+    """Open an IBM device session through MQT Core.
+
+    Args:
+        device_id: Installed IBM catalogue ID.
+        backend_name: Backend to select. A fake backend runs locally unless
+            you supply credentials or an endpoint.
+        api_key: IBM Cloud API key.
+        instance_crn: IBM Quantum instance CRN.
+        base_url: Trusted IBM Quantum API endpoint.
+        auth_url: Trusted IBM Cloud IAM endpoint.
+        request_timeout_ms: Timeout in milliseconds for each HTTP request.
 
     Returns:
-        Explicit overrides; native session initialization resolves omitted values.
+        The selected IBM device.
     """
-    parameters: QDMISessionParameters = {
-        "token": api_key,
-        "custom2": instance_crn,
-        "custom1": backend_name,
-        "base_url": base_url,
-        "auth_url": auth_url,
-    }
+    from mqt.core.qdmi import builtin_driver  # ruff: ignore[import-outside-top-level] - MQT Core is optional.
+
+    from .constants import SessionParameter  # ruff: ignore[import-outside-top-level] - MQT Core is optional.
 
     selected = backend_name
     if selected is None and device_id == IBM_QDMI_DEVICE_ID:
         selected = os.getenv("IBM_QUANTUM_BACKEND")
-    remote = any(value is not None for key, value in parameters.items() if key != "custom1")
+    remote = any(value is not None for value in (api_key, instance_crn, base_url, auth_url))
     if selected is not None and selected.startswith("fake_") and not remote:
         from .mock import connection  # ruff: ignore[import-outside-top-level]
 
         parameters = connection(selected)
-    parameters["request_timeout_ms"] = request_timeout_ms
-    return parameters
+        parameters["request_timeout_ms"] = request_timeout_ms
+        return builtin_driver.open_device(device_id, **parameters)
+    return builtin_driver.open_device(
+        device_id,
+        token=api_key,
+        base_url=base_url,
+        auth_url=auth_url,
+        request_timeout_ms=request_timeout_ms,
+        custom_parameters={
+            slot: value
+            for slot, value in ((SessionParameter.BACKEND, backend_name), (SessionParameter.INSTANCE_CRN, instance_crn))
+            if value is not None
+        },
+    )

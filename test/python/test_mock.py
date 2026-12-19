@@ -27,6 +27,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.client import HTTPConnection
 from io import BytesIO
 from typing import Literal
+from unittest.mock import Mock
 from urllib.parse import urlsplit
 
 import numpy as np
@@ -36,7 +37,7 @@ import pytest
 pytest.importorskip("qiskit_ibm_runtime")
 
 from mqt.core.mlir import OutputFormat, compile_program
-from mqt.core.qdmi import Job, ProgramFormat
+from mqt.core.qdmi import Job, ProgramFormat, builtin_driver
 from mqt.core.qdmi.builtin_driver import open_device
 from qiskit import QuantumCircuit, qpy, transpile
 from qiskit.circuit import ClassicalRegister, Delay, Parameter, QuantumRegister
@@ -49,7 +50,8 @@ from qiskit_ibm_runtime.results import QuantumProgramResult
 from samplomatic import build
 from samplomatic.transpiler import generate_boxing_pass_manager
 
-from ibm.qdmi._session import session_parameters  # ruff: ignore[import-private-name]
+from ibm import qdmi
+from ibm.qdmi.constants import SessionParameter
 from ibm.qdmi.mock import connection
 from ibm.qdmi.pennylane import IBMDevice
 from ibm.qdmi.qiskit import IBMBackend
@@ -92,17 +94,15 @@ def test_mock_checks_native_names_after_qasm_declarations(name: str) -> None:
 
 
 @pytest.mark.parametrize("initialized", [True, False])
-def test_qasm_classical_outputs_require_initialization(*, initialized: bool) -> None:
-    """OpenQASM outputs retain explicit zeros and reject unwritten bits."""
+def test_qasm_classical_outputs_default_to_zero(*, initialized: bool) -> None:
+    """MQT compatibility mode returns zero for both explicit and unwritten bits."""
     backend = IBMBackend(backend_name="fake_manila")
     declaration = 'bit[2] c; c = "00";' if initialized else "bit[2] c;"
     source = f'OPENQASM 3; include "stdgates.inc"; {declaration} x $0; c[1] = measure $0;'
     job = backend.device.submit_job(source, ProgramFormat.QASM3, num_shots=4)
-    job.wait(10)
-    if initialized:
-        assert job.get_shots() == ["10"] * 4
-    else:
-        assert job.check() == Job.Status.FAILED
+    assert job.wait(10)
+    assert job.check() == Job.Status.DONE
+    assert job.get_shots() == ["10"] * 4
 
 
 def test_unknown_fake_fails_locally() -> None:
@@ -111,10 +111,13 @@ def test_unknown_fake_fails_locally() -> None:
         IBMBackend(backend_name="fake_does_not_exist")
 
 
-def test_fake_connection_overrides_select_remote_service() -> None:
+def test_fake_connection_overrides_select_remote_service(monkeypatch: pytest.MonkeyPatch) -> None:
     """An explicit endpoint can serve a fake-prefixed backend remotely."""
-    parameters = session_parameters(backend_name="fake_lagos", base_url="http://127.0.0.1:8290")
-    assert parameters["custom1"] == "fake_lagos"
+    opened = Mock()
+    monkeypatch.setattr(builtin_driver, "open_device", opened)
+    qdmi.open_device(backend_name="fake_lagos", base_url="http://127.0.0.1:8290")
+    parameters = opened.call_args.kwargs
+    assert parameters["custom_parameters"] == {SessionParameter.BACKEND: "fake_lagos"}
     assert parameters["base_url"] == "http://127.0.0.1:8290"
 
 
@@ -395,6 +398,10 @@ def test_standalone_service() -> None:
     try:
         assert process.stdout is not None
         parameters = json.loads(process.stdout.readline())
+        parameters["custom_parameters"] = {
+            SessionParameter.BACKEND: parameters.pop("custom1"),
+            SessionParameter.INSTANCE_CRN: parameters.pop("custom2"),
+        }
         backend = IBMBackend(device=open_device("ibm.default", **parameters))
         circuit = QuantumCircuit(1, 1)
         circuit.measure(0, 0)

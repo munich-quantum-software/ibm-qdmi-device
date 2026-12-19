@@ -27,6 +27,8 @@ from ._paths import (
     IBM_QDMI_LIBRARY_PATH,
     IBM_QDMI_PREFIX,
 )
+from ._session import SessionOptions, open_device
+from .parameters import job_parameters
 
 __all__ = [
     "IBM_QDMI_CATALOG_PATH",
@@ -35,6 +37,9 @@ __all__ = [
     "IBM_QDMI_INCLUDE_DIR",
     "IBM_QDMI_LIBRARY_PATH",
     "IBM_QDMI_PREFIX",
+    "SessionOptions",
+    "job_parameters",
+    "open_device",
 ]
 
 

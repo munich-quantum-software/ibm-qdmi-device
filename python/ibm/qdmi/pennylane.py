@@ -28,14 +28,12 @@ except ImportError as error:
     msg = "Install 'ibm-qdmi[pennylane]' to use IBMDevice."
     raise ImportError(msg) from error
 
-from . import IBM_QDMI_DEVICE_ID
-from ._session import session_parameters
+from . import IBM_QDMI_DEVICE_ID, job_parameters, open_device
 
 if TYPE_CHECKING:
-    from collections.abc import Hashable, Sequence
+    from collections.abc import Hashable, Mapping, Sequence
 
     from mqt.core.qdmi import Device
-    from mqt.core.typing import QDMIJobParameters
 
 __all__ = ["IBMAachenDevice", "IBMBerlinDevice", "IBMDevice"]
 
@@ -54,7 +52,8 @@ class IBMDevice(QDMIDevice):
         base_url: Trusted API endpoint override, principally for loopback tests.
         auth_url: Trusted IAM endpoint override, principally for loopback tests.
         request_timeout_ms: Timeout in milliseconds for each transport request.
-        job_parameters: Native QDMI custom job parameters.
+        max_execution_time: QPU execution time limit in seconds.
+        dynamical_decoupling: IBM Sampler dynamical decoupling options.
     """
 
     qdmi_device_id: ClassVar[str] = IBM_QDMI_DEVICE_ID
@@ -71,42 +70,37 @@ class IBMDevice(QDMIDevice):
         base_url: str | None = None,
         auth_url: str | None = None,
         request_timeout_ms: int | None = None,
-        job_parameters: QDMIJobParameters | None = None,
+        max_execution_time: int | None = None,
+        dynamical_decoupling: Mapping[str, object] | None = None,
     ) -> None:
         """Open the selected IBM session.
 
         Raises:
-            PennyLaneConfigurationError: An open device conflicts with connection overrides.
+            PennyLaneConfigurationError: Invalid job options or conflicting connection overrides.
         """
-        if device is not None:
-            if any(
-                value is not None
-                for value in (device_id, backend_name, api_key, instance_crn, base_url, auth_url, request_timeout_ms)
-            ):
-                msg = "An already-open device is exclusive with connection overrides."
-                raise PennyLaneConfigurationError(msg)
-            super().__init__(
-                device=device,
-                wires=wires,
-                job_parameters=job_parameters,
+        if device is not None and any(
+            value is not None
+            for value in (device_id, backend_name, api_key, instance_crn, base_url, auth_url, request_timeout_ms)
+        ):
+            msg = "An already-open device is exclusive with connection overrides."
+            raise PennyLaneConfigurationError(msg)
+        try:
+            parameters = job_parameters(
+                max_execution_time=max_execution_time, dynamical_decoupling=dynamical_decoupling
             )
-        else:
-            selected_id = self.qdmi_device_id if device_id is None else device_id
-            session = session_parameters(
-                device_id=selected_id,
-                backend_name=backend_name,
-                api_key=api_key,
-                instance_crn=instance_crn,
-                base_url=base_url,
-                auth_url=auth_url,
-                request_timeout_ms=request_timeout_ms,
-            )
-            super().__init__(
-                selected_id,
-                wires=wires,
-                session_parameters=session,
-                job_parameters=job_parameters,
-            )
+            if device is None:
+                device = open_device(
+                    self.qdmi_device_id if device_id is None else device_id,
+                    backend_name=backend_name,
+                    api_key=api_key,
+                    instance_crn=instance_crn,
+                    base_url=base_url,
+                    auth_url=auth_url,
+                    request_timeout_ms=request_timeout_ms,
+                )
+        except (IndexError, RuntimeError, TypeError, ValueError) as error:
+            raise PennyLaneConfigurationError(str(error)) from error
+        super().__init__(device=device, wires=wires, job_parameters=parameters)
 
 
 class IBMBerlinDevice(IBMDevice):

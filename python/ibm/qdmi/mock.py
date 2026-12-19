@@ -39,6 +39,8 @@ from threading import Lock, Thread
 from typing import TYPE_CHECKING, Any
 from urllib.parse import parse_qs, urlsplit
 
+from .constants import SessionParameter
+
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
@@ -317,8 +319,6 @@ def _server(name: str, port: int = 0) -> tuple[HTTPServer, QDMISessionParameters
         "base_url": url,
         "auth_url": url + "/auth",
         "token": runtime.token,
-        "custom1": name,
-        "custom2": _CRN,
     }
 
 
@@ -343,7 +343,9 @@ def connection(name: str) -> QDMISessionParameters:
             server, parameters = _server(name)
             Thread(target=server.serve_forever, daemon=True).start()
             _SERVICES[name] = server, parameters
-        return _SERVICES[name][1].copy()
+        parameters = _SERVICES[name][1].copy()
+        parameters["custom_parameters"] = {SessionParameter.BACKEND: name, SessionParameter.INSTANCE_CRN: _CRN}
+        return parameters
 
 
 def main(argv: Sequence[str] | None = None) -> None:
@@ -356,7 +358,9 @@ def main(argv: Sequence[str] | None = None) -> None:
         server, parameters = _server(args.backend_name, args.port)
     except ValueError as error:
         parser.error(str(error))
-    print(json.dumps(parameters), flush=True)  # ruff: ignore[print] -- native client startup protocol
+    # Native clients read the flat JSON fields used by the device catalogue.
+    settings = {**parameters, "custom1": args.backend_name, "custom2": _CRN}
+    print(json.dumps(settings), flush=True)  # ruff: ignore[print] -- native client startup protocol
     with server, suppress(KeyboardInterrupt):
         server.serve_forever()
 

@@ -19,7 +19,6 @@
 
 from __future__ import annotations
 
-import json
 from typing import TYPE_CHECKING
 from unittest.mock import Mock
 
@@ -27,7 +26,7 @@ import numpy as np
 import pytest
 from mqt.core.mlir import TargetEnvironment, serialize_program
 from mqt.core.plugins.qiskit.exceptions import CircuitValidationError, JobSubmissionError, UnsupportedOperationError
-from mqt.core.qdmi import Device, ProgramFormat
+from mqt.core.qdmi import Device, ProgramFormat, builtin_driver
 from offline_service import CRN
 from qiskit import QuantumCircuit
 from qiskit.circuit import Parameter
@@ -35,7 +34,9 @@ from qiskit.providers import JobStatus
 from qiskit.quantum_info import Operator
 from qiskit_service import open_backend, submitted_circuit
 
+from ibm.qdmi import job_parameters
 from ibm.qdmi import qiskit as adapter
+from ibm.qdmi.constants import SessionParameter
 from ibm.qdmi.qiskit import IBMBackend
 
 if TYPE_CHECKING:
@@ -86,14 +87,53 @@ def test_direct_qdmi_dynamical_decoupling(runtime: Runtime) -> None:
         program,
         ProgramFormat.QASM3,
         num_shots=7,
-        custom2=json.dumps({"enable": True, "sequence_type": "XpXm"}),
+        custom_parameters=job_parameters(
+            max_execution_time=17, dynamical_decoupling={"enable": True, "sequence_type": "XpXm"}
+        ),
     )
     job.wait(10)
     assert job.get_shots() == ["1"] * 7
     submitted = runtime.snapshot()["submissions"]
     assert len(submitted) == 1
+    assert submitted[0]["cost"] == 17
     assert submitted[0]["params"]["options"]["dynamical_decoupling"]["enable"] is True
     assert submitted[0]["params"]["options"]["dynamical_decoupling"]["sequence_type"] == "XpXm"
+
+
+def test_named_job_options(runtime: Runtime) -> None:
+    """Apply backend defaults, persistent settings and per-run overrides to the native job."""
+    backend = IBMBackend(device=open_backend(runtime).device, max_execution_time=42)
+    backend.set_options(dynamical_decoupling={"enable": True})
+    circuit = QuantumCircuit(1, 1)
+    circuit.measure(0, 0)
+    backend.run(circuit, shots=2, max_execution_time=12, dynamical_decoupling={}).result()
+    backend.run(circuit, shots=2).result()
+    first, second = runtime.snapshot()["submissions"]
+    assert [first["cost"], second["cost"]] == [12, 42]
+    assert first["params"]["options"]["dynamical_decoupling"]["enable"] is False
+    assert second["params"]["options"]["dynamical_decoupling"]["enable"] is True
+
+
+@pytest.mark.parametrize("limit", [0, -1, True, 1.5, 10801])
+def test_invalid_execution_limit(runtime: Runtime, limit: object) -> None:
+    """Reject invalid time limits before a submission."""
+    backend = open_backend(runtime)
+    circuit = QuantumCircuit(1, 1)
+    circuit.measure(0, 0)
+    with pytest.raises(CircuitValidationError, match="max_execution_time"):
+        backend.run(circuit, max_execution_time=limit)
+    assert not runtime.snapshot()["submissions"]
+
+
+@pytest.mark.parametrize("options", ['{"enable": true}', {1: "XX"}, {"enable": float("nan")}])
+def test_invalid_decoupling_options(runtime: Runtime, options: object) -> None:
+    """Reject malformed dynamical decoupling settings before submission."""
+    backend = open_backend(runtime)
+    circuit = QuantumCircuit(1, 1)
+    circuit.measure(0, 0)
+    with pytest.raises(CircuitValidationError):
+        backend.run(circuit, dynamical_decoupling=options)
+    assert not runtime.snapshot()["submissions"]
 
 
 @pytest.mark.parametrize("standard_include", [False, True])
@@ -239,7 +279,7 @@ def test_session_overrides_and_existing_device(monkeypatch: pytest.MonkeyPatch, 
     device = Mock(spec=Device)
     opened = Mock(return_value=device)
     initialized = Mock(return_value=None)
-    monkeypatch.setattr(adapter, "open_device", opened)
+    monkeypatch.setattr(builtin_driver, "open_device", opened)
     monkeypatch.setattr(adapter.QDMIBackend, "__init__", initialized)
     monkeypatch.setenv("IBM_QUANTUM_API_KEY", "synthetic-key" if use_environment else "wrong-key")
     monkeypatch.setenv("IBM_QUANTUM_INSTANCE_CRN", CRN if use_environment else "wrong-crn")
@@ -255,8 +295,9 @@ def test_session_overrides_and_existing_device(monkeypatch: pytest.MonkeyPatch, 
     opened.assert_called_once_with(
         "ibm.default",
         token=None if use_environment else "synthetic-key",
-        custom1=None if use_environment else "ibm_test",
-        custom2=None if use_environment else CRN,
+        custom_parameters={}
+        if use_environment
+        else {SessionParameter.BACKEND: "ibm_test", SessionParameter.INSTANCE_CRN: CRN},
         base_url="http://127.0.0.1:1",
         auth_url="http://127.0.0.1:1/auth",
         request_timeout_ms=750,

@@ -115,11 +115,12 @@ def test_relocated_driver(device_id: str, service: Service, tmp_path: Path) -> N
 import sys
 from mqt.core.qdmi import builtin_driver
 assert set(('ibm.default', 'ibm.berlin', 'ibm.aachen')) <= set(builtin_driver.registered_device_ids())
-options = dict(base_url=sys.argv[2], token='synthetic-key', auth_url=sys.argv[2] + '/auth',
-               custom2='crn:v1:bluemix:public:quantum-computing:us-east:a:instance::')
+from ibm.qdmi.constants import SessionParameter
+options = {SessionParameter.INSTANCE_CRN: 'crn:v1:bluemix:public:quantum-computing:us-east:a:instance::'}
 if sys.argv[1] == 'ibm.default':
-    options['custom1'] = 'ibm_test'
-device = builtin_driver.open_device(sys.argv[1], **options)
+    options[SessionParameter.BACKEND] = 'ibm_test'
+device = builtin_driver.open_device(sys.argv[1], base_url=sys.argv[2], token='synthetic-key',
+                                    auth_url=sys.argv[2] + '/auth', custom_parameters=options)
 assert device.name() == sys.argv[3]
 assert len(device.sites()) == 2
 assert {operation.name() for operation in device.operations()} == {'x', 'rz', 'cx'}
@@ -183,8 +184,9 @@ class BlockFrameworks:
             raise AssertionError('base import loaded an optional dependency')
 sys.meta_path.insert(0, BlockFrameworks())
 from ibm import qdmi
-from ibm.qdmi import __main__, _session
-assert _session.session_parameters is not None
+from ibm.qdmi import __main__, open_device, job_parameters
+assert callable(open_device)
+assert job_parameters() == {}
 assert qdmi.IBM_QDMI_LIBRARY_PATH.is_file()
 assert qdmi.IBM_QDMI_CATALOG_PATH.is_file()
 assert qdmi.IBM_QDMI_INCLUDE_DIR.is_dir()
