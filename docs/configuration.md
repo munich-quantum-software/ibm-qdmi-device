@@ -26,7 +26,11 @@ device = open_device("ibm.berlin", request_timeout_ms=30_000)
 parameters = job_parameters(max_execution_time=120)
 ```
 
-You can
+To get counts in program order for a gate circuit or
+[a supported QIR program](https://mqt.readthedocs.io/projects/core/latest/mlir/mqt_compiler_collection.html#compile-a-qir-program),
+call
+[`sample(circuit, target=device, custom_parameters=parameters)`](https://mqt.readthedocs.io/projects/core/latest/mlir/target_compilation.html#python)
+from `mqt.core.mlir`. You can also
 [reuse `device` and `parameters`](https://mqt.readthedocs.io/projects/core/latest/qdmi/driver.html#reuse-a-device-across-sdks)
 with MQT Core's generic Qiskit and PennyLane adapters and the standard CUDA-Q
 wheel. For a local session, use `open_device(backend_name="fake_manila")` with

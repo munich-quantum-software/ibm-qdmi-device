@@ -149,11 +149,22 @@ when abandoning pending work. See
 
 ## Use Qiskit primitives
 
-`backend.sampler()` and `backend.estimator()` use
-[MQT Core's Qiskit primitives](https://mqt.readthedocs.io/projects/core/latest/qdmi/qdmi_backend.html#use-qiskit-primitives).
-Both accept Qiskit circuits prepared for the selected backend. Pass the programs
-returned by `backend.compile` to `backend.run`. Each expanded native job has its
-own execution cap. Agree on a total budget before running parameter sweeps or
+Use `backend.sampler()` to collect individual shots and `backend.estimator()` to
+estimate observables. Request a Qiskit circuit when compiling for a primitive.
+The default `backend.compile` returns a program for `backend.run`.
+
+```{code-cell} ipython3
+from mqt.core.mlir import OutputFormat
+
+native = backend.compile(bell, output=OutputFormat.QISKIT)
+result = backend.sampler().run([native], shots=128).result()[0]
+print(result.join_data().get_counts())
+```
+
+See
+[MQT Core's Qiskit guide](https://mqt.readthedocs.io/projects/core/latest/qdmi/qdmi_backend.html#use-qiskit-primitives)
+for observable layouts and result handling. Each expanded native job has its own
+execution cap. Agree on a total budget before running parameter sweeps or
 observable sets. IBM Runtime sessions, batching modes, mitigation controls, and
 provider-specific Runtime primitives are outside this interface.
 
@@ -161,21 +172,19 @@ provider-specific Runtime primitives are outside this interface.
 
 Install `ibm-qdmi[executor]` to submit IBM `QuantumProgram` objects through the
 same native QDMI session. Executor uses the beta v2.0 schema and IBM Runtime's
-encoder and decoder. Pass IBM's
+encoder and decoder. Reuse the native circuit above. Pass IBM's
 [ExecutorOptions](https://quantum.cloud.ibm.com/docs/api/qiskit-ibm-runtime/options-models-executor-options)
 to `backend.executor(options=...)` to configure supported execution options.
 
 ```{code-cell} ipython3
-from mqt.core.mlir import OutputFormat, compile_program
 from qiskit_ibm_runtime import QuantumProgram
 
-executor_circuit = compile_program(bell, target=backend.device, output=OutputFormat.QISKIT)
 program = QuantumProgram(shots=128)
-program.append_circuit_item(executor_circuit)
+program.append_circuit_item(native)
 executor = backend.executor()
 job = executor.run(program)
 result = job.result(timeout=300)
-samples = result[0][executor_circuit.cregs[0].name]
+samples = result[0][native.cregs[0].name]
 ```
 
 Prepare circuits for the selected backend before adding circuit or Samplomatic
@@ -209,7 +218,6 @@ Add measurements for the Sampler. For the Estimator, apply the compiled
 circuit's layout to the observable so it acts on the right physical qubits.
 
 ```{code-cell} ipython3
-from mqt.core.mlir import OutputFormat, compile_program
 from qiskit import QuantumCircuit
 from qiskit.quantum_info import SparsePauliOp
 
@@ -217,7 +225,7 @@ bell = QuantumCircuit(2)
 bell.h(0)
 bell.cx(0, 1)
 measured = bell.measure_all(inplace=False)
-sample_isa, estimate_isa = compile_program([measured, bell], target=backend.device, output=OutputFormat.QISKIT)
+sample_isa, estimate_isa = backend.compile([measured, bell], output=OutputFormat.QISKIT)
 
 sampler = backend.executor_sampler()
 sample = sampler.run([sample_isa], shots=128).result(timeout=300)[0]
