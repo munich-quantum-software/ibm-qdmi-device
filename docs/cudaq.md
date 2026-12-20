@@ -48,10 +48,23 @@ For a backend without a dedicated catalogue entry, select `ibm.default` and set
 [Sampler job](api.md#jobs-and-results). The default 60-second QPU execution
 limit excludes queue time.
 
-CUDA-Q accepts string job options, so you cannot pass IBM's integer
-`max_execution_time` through `job_custom1`. You can pass
-[dynamical decoupling options](api.md#dynamical-decoupling) as JSON with
-`job_custom2='{"enable":true}'` on backends that support them.
+With the standard wheel, use the
+[IBM session and job parameters](configuration.md#reuse-a-session) to set the
+execution limit. In the example above, replace the target selection with
+`set_target(device, job_parameters=parameters)`.
+
+For [dynamical decoupling](api.md#dynamical-decoupling), use the same helper.
+This example works with both CUDA-Q targets on supported backends.
+
+```python
+from ibm.qdmi import job_parameters
+
+parameters = job_parameters(dynamical_decoupling={"enable": True})
+set_target("ibm.berlin", job_parameters=parameters)
+```
+
+The native target accepts only string values. It cannot pass IBM's binary
+`max_execution_time` parameter.
 
 ## Run locally
 
@@ -60,9 +73,10 @@ account. Keep the definition of `flip` above and replace the target selection
 and sampling calls with the following.
 
 ```python
-from ibm.qdmi.mock import connection
+from ibm.qdmi import open_device
 
-set_target("ibm.default", session_parameters=connection("fake_manila"))
+device = open_device(backend_name="fake_manila")
+set_target(device)
 counts = cudaq.sample(flip, shots_count=100)
 print(dict(counts.items()))
 ```
@@ -72,12 +86,8 @@ of the fake backend and samples without noise. All 100 shots should give `1`.
 
 ## Set a request timeout
 
-With the standard CUDA-Q wheel, you can limit each request to 30 seconds.
-
-```python
-set_target("ibm.berlin", session_parameters={"request_timeout_ms": 30_000})
-```
-
-With the native QDMI target, set the timeout in the device manifest. See
-[CUDA-Q in MQT Core](https://mqt.readthedocs.io/projects/core/latest/qdmi/cudaq.html#set-session-and-job-parameters)
-for session and job parameters.
+With the standard wheel, set `request_timeout_ms` when you
+[open the device](configuration.md#reuse-a-session) or pass it in
+[`session_parameters`](https://mqt.readthedocs.io/projects/core/latest/qdmi/cudaq.html#set-session-and-job-parameters)
+when selecting a device by ID. The native target reads the timeout from the
+device manifest.

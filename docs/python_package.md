@@ -61,8 +61,8 @@ MQT Core configuration.
 Install `ibm-qdmi[mock]` and pass `backend_name="fake_manila"` to `IBMBackend`
 or `IBMDevice`. The [Qiskit](qiskit.md#run-locally) and
 [PennyLane](pennylane.md#configure-a-device) guides show both calls. With
-[CUDA-Q](cudaq.md#run-locally), pass the local connection settings to
-`set_target`.
+[CUDA-Q](cudaq.md#run-locally), pass the device returned by
+`open_device(backend_name="fake_manila")` to `set_target`.
 
 The local simulator uses IBM Runtime's bundled
 [fake device snapshots](https://quantum.cloud.ibm.com/docs/en/api/qiskit-ibm-runtime/fake-provider)

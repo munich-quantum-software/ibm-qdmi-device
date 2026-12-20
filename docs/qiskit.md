@@ -44,8 +44,8 @@ entry requires `backend_name`, an administrator's catalogue setting, or
 and environment defaults. For credential precedence and trusted endpoint
 overrides, see [session configuration](configuration.md#session-configuration).
 
-Each construction opens a fresh session. `IBMBackend(device=device)` instead
-adapts an already-open device and rejects connection overrides. `device_id` and
+To [reuse an open device](configuration.md#reuse-a-session), pass
+`IBMBackend(device=device)` without connection overrides. `device_id` and
 `provider` can supply identity metadata for that device; registered devices also
 support the inherited `IBMBackend.from_device_id()` factory.
 

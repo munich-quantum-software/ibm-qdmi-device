@@ -12,14 +12,26 @@ The repository's `.env.example` lists connection variables and optional client
 settings. The device reads process environment values; it does not load `.env`
 files.
 
-To open a device from Python, pass the catalogue ID to `open_device`. This reads
-backend metadata without submitting a job.
+### Reuse a session
+
+Open a backend once and set a 30-second timeout for each HTTP request. Opening
+the session reads backend metadata. The
+[QPU execution limit](api.md#jobs-and-results) applies to each job and excludes
+queue time.
 
 ```python
-from ibm.qdmi import open_device
+from ibm.qdmi import job_parameters, open_device
 
 device = open_device("ibm.berlin", request_timeout_ms=30_000)
+parameters = job_parameters(max_execution_time=120)
 ```
+
+You can
+[reuse `device` and `parameters`](https://mqt.readthedocs.io/projects/core/latest/qdmi/driver.html#reuse-a-device-across-sdks)
+with MQT Core's generic Qiskit and PennyLane adapters and the standard CUDA-Q
+wheel. For a local session, use `open_device(backend_name="fake_manila")` with
+the
+[mock extra](python_package.md#local-simulation).
 
 ### Native session parameters
 
@@ -39,7 +51,8 @@ initialization leaves the session configurable and safe to free.
 | `QDMI_DEVICE_SESSION_PARAMETER_BASEURL`          | Optional API root ending in `/api`, without `/v1`. Defaults from the CRN region.                            |
 | `QDMI_DEVICE_SESSION_PARAMETER_AUTHURL`          | Optional full IAM token endpoint; defaults to `https://iam.cloud.ibm.com/identity/token`.                   |
 
-Pass `request_timeout_ms` to `IBMBackend` or `IBMDevice`. With CUDA-Q, use
+The IBM adapters accept `request_timeout_ms` directly. When you select a device
+by ID in a generic adapter, use
 [MQT Core's session settings](https://mqt.readthedocs.io/projects/core/latest/qdmi/driver.html#set-session-parameters).
 
 Default API roots are `https://quantum.cloud.ibm.com/api` for `us-east` and

@@ -77,8 +77,9 @@ placements and parameter ranges, including fractional RZZ bounds.
 ## Execution options
 
 The adapter runs finite-shot QNodes. Pass `max_execution_time` in seconds and
-`dynamical_decoupling` as a mapping to `IBMDevice` or `qp.device`. For raw
-`job_parameters` mappings, use MQT Core's generic `QDMIDevice`. See the
+`dynamical_decoupling` as a mapping to `IBMDevice` or `qp.device`. To
+[reuse a job parameter mapping](configuration.md#reuse-a-session), pass
+`job_parameters` to MQT Core's generic `QDMIDevice`. See the
 [native API](api.md) for submission limits and the execution-time cap, and the
 [MQT Core PennyLane guide](https://mqt.readthedocs.io/projects/core/latest/qdmi/pennylane_device.html)
 for measurements, differentiation, batches, failures, and local simulation.
