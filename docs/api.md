@@ -19,7 +19,7 @@ OpenQASM 3, QPY, and the [Executor extension](api.md#executor-extension).
 Child-device enumeration is unsupported.
 
 The {doc}`C/C++ API reference <c-cpp-api>` covers the device interface. The
-[QDMI reference](https://munich-quantum-software-stack.github.io/QDMI/v1.4.0/)
+[QDMI reference](https://munich-quantum-software-stack.github.io/QDMI/v1.4.1/)
 covers the client interface and shared types.
 
 <!-- rumdl-disable MD033 -->
