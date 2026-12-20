@@ -29,22 +29,19 @@ Updating a bundled library requires rebuilding the wheel.
 
 ## Optional Python integrations
 
-The base package requires Python 3.11.5 or newer and has no Python runtime
-dependencies. Extras install packages into the user's environment; these are not
-bundled in the IBM wheel.
+The base package requires Python 3.11.5 or later and has no Python runtime
+dependencies. [Choose your SDK](index.md#choose-your-sdk) for installation
+instructions and examples.
 
 | Extra        | Dependencies                            | Purpose                                             |
-| :----------- | :-------------------------------------- | :-------------------------------------------------- |
-| `mqt-core`   | MQT Core                                | Open devices and submit QDMI jobs directly          |
-| `qiskit`     | [MQT Core] with Qiskit support          | Qiskit backend and shared QDMI job handling         |
-| `pennylane2` | [MQT Core] with PennyLane 2             | Finite-shot QNodes                                  |
-| `pennylane`  | [MQT Core] with PennyLane Classic       | Finite-shot QNodes                                  |
-| `cudaq`      | MQT Core with CUDA-Q                    | Sample kernels                                      |
+| ------------ | --------------------------------------- | --------------------------------------------------- |
+| `mqt-core`   | [MQT Core] 4.3                          | Open devices and submit QDMI jobs directly          |
+| `qiskit`     | [MQT Core] with Qiskit                  | Run circuits and use Qiskit primitives              |
+| `pennylane2` | [MQT Core] with PennyLane 2             | Run finite-shot QNodes                              |
+| `pennylane`  | [MQT Core] with PennyLane Classic       | Run finite-shot QNodes                              |
+| `cudaq`      | [MQT Core] with CUDA-Q                  | Sample kernels                                      |
 | `executor`   | `qiskit` extra and [Qiskit IBM Runtime] | Executor encoding                                   |
 | `mock`       | `executor` extra                        | Local simulation with official fake-device metadata |
-
-See [Choose your SDK](index.md#choose-your-sdk) for installation and usage.
-[Package metadata] records the dependency bounds.
 
 ## Build dependencies
 
@@ -57,11 +54,9 @@ tasks. See [source installation](installation.md#building-from-source) and
 
 [CPR]: https://github.com/libcpr/cpr
 [curl]: https://curl.se/
-[MQT Core]: https://mqt.readthedocs.io/projects/core/
+[MQT Core]: https://mqt.readthedocs.io/projects/core/latest/qdmi/index.html
 [nlohmann/json]: https://github.com/nlohmann/json
 [OpenSSL]: https://openssl-library.org/
 [QDMI]: https://github.com/Munich-Quantum-Software-Stack/qdmi
 [Qiskit IBM Runtime]: https://github.com/Qiskit/qiskit-ibm-runtime
 [zlib-ng]: https://github.com/zlib-ng/zlib-ng
-
-[package metadata]: https://github.com/munich-quantum-software/ibm-qdmi-device/blob/main/pyproject.toml

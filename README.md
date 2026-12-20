@@ -23,7 +23,7 @@ authentication, calibration queries, and the job lifecycle. It accepts QPY and
 OpenQASM 3 circuits and returns ordered shots and histograms.
 
 Use
-[MQT Core's QDMI guides](https://mqt.readthedocs.io/projects/core/latest/qdmi/)
+[MQT Core's QDMI guides](https://mqt.readthedocs.io/projects/core/latest/qdmi/index.html)
 for application workflows and local simulation. This documentation covers IBM
 configuration and device behavior.
 
@@ -58,8 +58,8 @@ through the process environment or a secret manager; the device does not load
 
 The
 [SDK guides](https://ibm-qdmi-device.readthedocs.io/latest/index.html#choose-your-sdk)
-show how to install the dependencies for your SDK and select a device with MQT
-Core 4.3.
+show how to install the dependencies for your SDK and select a device with
+[MQT Core 4.3](https://mqt.readthedocs.io/projects/core/latest/qdmi/index.html).
 
 ## Where to start
 
