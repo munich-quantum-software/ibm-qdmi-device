@@ -61,17 +61,23 @@ The
 show how to install the dependencies for your SDK and select a device with MQT
 Core 4.3.
 
-## Where to Start
+## Where to start
 
-| I want to…                                   | Guide                                                                               |
-| :------------------------------------------- | :---------------------------------------------------------------------------------- |
-| Run a Qiskit circuit                         | [Qiskit](https://ibm-qdmi-device.readthedocs.io/latest/qiskit.html)                 |
-| Execute a PennyLane QNode                    | [PennyLane](https://ibm-qdmi-device.readthedocs.io/latest/pennylane.html)           |
-| Sample a CUDA-Q kernel                       | [CUDA-Q](https://ibm-qdmi-device.readthedocs.io/latest/cudaq.html)                  |
-| Coordinate workloads with Slurm              | [MQSC Orchestrator](https://github.com/munich-quantum-software/orchestrator)        |
-| Integrate the **C++ library** directly       | [Usage Guide](https://ibm-qdmi-device.readthedocs.io/latest/api.html)               |
-| Understand the Python package's entry points | [Python Package](https://ibm-qdmi-device.readthedocs.io/latest/python_package.html) |
-| Contribute to the project                    | [Contributing](https://ibm-qdmi-device.readthedocs.io/latest/contributing.html)     |
+| I want to…                                   | Start here                                                                                      |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Install the Python package or native library | [Installation](https://ibm-qdmi-device.readthedocs.io/latest/installation.html)                 |
+| Set up an IBM Quantum instance               | [Configuration](https://ibm-qdmi-device.readthedocs.io/latest/configuration.html)               |
+| Choose a backend                             | [Device catalogue](https://ibm-qdmi-device.readthedocs.io/latest/device_catalog.html)           |
+| Run a circuit                                | [Qiskit](https://ibm-qdmi-device.readthedocs.io/latest/qiskit.html)                             |
+| Run a QNode                                  | [PennyLane](https://ibm-qdmi-device.readthedocs.io/latest/pennylane.html)                       |
+| Sample a kernel                              | [CUDA-Q](https://ibm-qdmi-device.readthedocs.io/latest/cudaq.html)                              |
+| Check supported inputs and results           | [Capabilities and limitations](https://ibm-qdmi-device.readthedocs.io/latest/capabilities.html) |
+| Locate the installed files                   | [Python package](https://ibm-qdmi-device.readthedocs.io/latest/python_package.html)             |
+| Submit a job and retrieve results            | [Native device usage](https://ibm-qdmi-device.readthedocs.io/latest/api.html)                   |
+| Diagnose a failure or recover a job          | [Troubleshooting](https://ibm-qdmi-device.readthedocs.io/latest/troubleshooting.html)           |
+| Run a job on a cluster                       | [Slurm integration](https://ibm-qdmi-device.readthedocs.io/latest/slurm.html)                   |
+| Build and test the provider                  | [Development and testing](https://ibm-qdmi-device.readthedocs.io/latest/development.html)       |
+| Contribute a change                          | [Contributing](https://ibm-qdmi-device.readthedocs.io/latest/contributing.html)                 |
 
 ## Contributing
 

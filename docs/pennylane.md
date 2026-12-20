@@ -28,10 +28,10 @@ before choosing an environment.
 ## Configure a device
 
 Set `IBM_QUANTUM_API_KEY` and `IBM_QUANTUM_INSTANCE_CRN` as described in
-[session configuration](api.md#session-configuration). The generic `ibm.default`
-device also requires `IBM_QUANTUM_BACKEND` or an explicit `backend_name`.
-Concrete catalogue IDs keep their backend selection unless `backend_name` is
-supplied.
+[session configuration](configuration.md#session-configuration). The generic
+`ibm.default` device also requires `IBM_QUANTUM_BACKEND` or an explicit
+`backend_name`. Concrete catalogue IDs keep their backend selection unless
+`backend_name` is supplied.
 
 ```{code-cell} ipython3
 import pennylane2 as qp

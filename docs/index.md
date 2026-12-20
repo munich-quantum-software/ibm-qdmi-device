@@ -19,8 +19,8 @@ behavior.
 You can [try a fake backend locally](python_package.md#local-simulation) without
 an IBM account. For hardware, set `IBM_QUANTUM_API_KEY` and
 `IBM_QUANTUM_INSTANCE_CRN` as described in
-[session configuration](api.md#session-configuration). Choose a backend
-available to your instance, such as `ibm.berlin` or `ibm.aachen`.
+[session configuration](configuration.md#session-configuration). Choose a
+backend available to your instance, such as `ibm.berlin` or `ibm.aachen`.
 
 | SDK                       | What you can do                                                       |
 | ------------------------- | --------------------------------------------------------------------- |
@@ -34,13 +34,18 @@ and run the Bell circuit on the DDSIM simulator.
 
 ## Where to start
 
-| I want to…                                   | Start here                            |
-| :------------------------------------------- | :------------------------------------ |
-| Install the native library or Python package | [Installation](installation.md)       |
-| Configure native sessions and manage jobs    | [Usage guide](api.md)                 |
-| Locate installed files and discover devices  | [Python package](python_package.md)   |
-| Build and test the project                   | [Development](development.md)         |
-| Contribute a change                          | [Contributing](contributing.md)       |
+| I want to…                                   | Start here                                      |
+| -------------------------------------------- | ----------------------------------------------- |
+| Install the Python package or native library | [Installation](installation.md)                 |
+| Set up an IBM Quantum instance               | [Configuration](configuration.md)               |
+| Choose a backend                             | [Device catalogue](device_catalog.md)           |
+| Check supported inputs and results           | [Capabilities and limitations](capabilities.md) |
+| Locate the installed files                   | [Python package](python_package.md)             |
+| Submit a job and retrieve results            | [Native device usage](api.md)                   |
+| Diagnose a failure or recover a job          | [Troubleshooting](troubleshooting.md)           |
+| Run a job on a cluster                       | [Slurm integration](slurm.md)                   |
+| Build and test the provider                  | [Development and testing](development.md)       |
+| Contribute a change                          | [Contributing](contributing.md)                 |
 
 <!-- rumdl-disable MD040 -->
 
@@ -49,12 +54,16 @@ and run the Bell circuit on the DDSIM simulator.
 :caption: User Guide
 
 installation
+Configuration <configuration>
+Device catalogue <device_catalog>
 qiskit
 pennylane
 cudaq
-Usage guide <api>
 python_package
-CHANGELOG
+Native device usage <api>
+capabilities
+slurm
+troubleshooting
 ```
 
 ```{toctree}
@@ -62,10 +71,8 @@ CHANGELOG
 :caption: Developer Guide
 
 dependencies
-development
+Development and testing <development>
 contributing
-support
-security
 ```
 
 ```{toctree}
@@ -74,6 +81,15 @@ security
 
 C/C++ API reference <c-cpp-api>
 Python API reference <python-api/ibm/qdmi/index>
+```
+
+```{toctree}
+:maxdepth: 1
+:caption: Project information
+
+CHANGELOG
+support
+security
 ```
 
 <!-- rumdl-enable MD040 -->

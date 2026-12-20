@@ -10,8 +10,8 @@ uv pip install ibm-qdmi "mqt-core[cudaq]>=4.3"
 ```
 
 Set `IBM_QUANTUM_API_KEY` and `IBM_QUANTUM_INSTANCE_CRN` as described in
-[session configuration](api.md#session-configuration). Choose a backend
-available to your instance, such as `ibm.berlin` or `ibm.aachen`.
+[session configuration](configuration.md#session-configuration). Choose a
+backend available to your instance, such as `ibm.berlin` or `ibm.aachen`.
 
 ## Sample a kernel
 

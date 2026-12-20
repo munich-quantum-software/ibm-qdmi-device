@@ -42,7 +42,7 @@ Concrete catalogue entries select their named backend. The generic `ibm.default`
 entry requires `backend_name`, an administrator's catalogue setting, or
 `IBM_QUANTUM_BACKEND`. Explicit connection arguments override catalogue settings
 and environment defaults. For credential precedence and trusted endpoint
-overrides, see [session configuration](api.md#session-configuration).
+overrides, see [session configuration](configuration.md#session-configuration).
 
 Each construction opens a fresh session. `IBMBackend(device=device)` instead
 adapts an already-open device and rejects connection overrides. `device_id` and

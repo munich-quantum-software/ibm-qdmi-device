@@ -6,7 +6,6 @@ Install the `ibm-qdmi` distribution from
 [PyPI](https://pypi.org/project/ibm-qdmi/) with Python 3.11.5 or newer:
 
 ```console
-uv venv
 uv pip install ibm-qdmi
 ```
 
@@ -33,6 +32,20 @@ directory contains the native runtime and development components. The package
 includes typing metadata. Read the installed version with
 `importlib.metadata.version("ibm-qdmi")`. See the
 [Python package guide](python_package.md) for installed paths and CLI options.
+
+## Check the installation
+
+Run `ibm-qdmi --catalog_path` to locate the installed manifest. With MQT Core
+4.3 installed in the same environment, you can also list
+[configured devices](device_catalog.md) without credentials or network access.
+
+```console
+mqt-core compile --qdmi-list-devices
+```
+
+Look for `ibm.berlin`. A listed ID tells you that the driver found a definition.
+[Configure access](configuration.md) before opening a remote device. If the ID
+is missing, see [Troubleshooting](troubleshooting.md).
 
 ## Native package
 
@@ -76,20 +89,13 @@ catalogue. The `ibm-qdmi-device_Development` component installs headers, link
 artifacts, and CMake package configuration. Install both to build a downstream
 consumer.
 
-Consumers use `find_package(ibm-qdmi-device 0.1 REQUIRED CONFIG)` and link
+Consumers use `find_package(ibm-qdmi-device CONFIG REQUIRED)` and link
 `ibm-qdmi-device::ibm-qdmi-device`. Set `CMAKE_PREFIX_PATH` to the installation
 prefix. Headers use the `ibm_qdmi/` include directory.
 
 The exported target carries `QDMI_DEVICE_ID`, `QDMI_DEVICE_PREFIX`, and
 `QDMI_MANIFEST_NAME` properties. See the [usage guide](api.md) for the supported
 interface and a query example.
-
-To read the parameter domains of native gates from a C++ client, use MQT Core
-4.3 or later:
-
-```cmake
-find_package(mqt-core 4.3 CONFIG REQUIRED COMPONENTS Development)
-```
 
 To build and install the Python package and its extras from the checkout instead
 of PyPI:
@@ -115,11 +121,8 @@ enabled. These settings apply to both native and Python clients.
 
 ## Device discovery
 
-The relocatable `ibm-qdmi-device.qdmi.json` catalogue lives beside the shared
-library. It contains `ibm.default`, `ibm.berlin`, and `ibm.aachen`. Concrete
-entries set only the backend name. The generic entry requires an explicit
-backend. Supply credentials and the instance CRN when opening a session; the
-catalogue contains neither.
+The relocatable `ibm-qdmi-device.qdmi.json` [catalogue](device_catalog.md) lives
+beside the shared library. It contains no credentials.
 
 MQT Core discovers the installed catalogue automatically in Python. For a native
 installation outside the driver’s search paths, set `MQT_CORE_QDMI_CONFIG_FILE`
@@ -132,16 +135,25 @@ device or contacting IBM. See the
 [information CLI](python_package.md#command-line-interface) for the remaining
 options and the equivalent `python -m ibm.qdmi` interface.
 
-For Slurm deployments, follow
-[MQSC Orchestrator's deployment guide](https://github.com/munich-quantum-software/orchestrator/blob/main/docs/deployment.md).
-Install `ibm-qdmi` in the workload environment on quantum access nodes and use
-its QDMI catalogue IDs, such as `ibm.berlin`, as Slurm resource names.
-
-Supply `IBM_QUANTUM_API_KEY` and `IBM_QUANTUM_INSTANCE_CRN` through the site's
-credential mechanism, or use a private `auth-file` readable by the job user.
-Keep credentials out of Slurm configuration and job scripts. Slurm controls
-local access; IBM queues, quotas, and charges still apply.
+See [IBM Quantum on Slurm](slurm.md) for cluster deployments.
 
 See [development](development.md) for wheel and source-distribution checks.
+
+## MQT Core integration
+
+To load the device through MQT Core's C++ wrapper, use a source installation
+with the `Development` component. For an existing executable target `my_app`,
+copy the driver, device library, and manifest together.
+
+```cmake
+find_package(mqt-core 4.3 CONFIG REQUIRED COMPONENTS Development)
+find_package(ibm-qdmi-device CONFIG REQUIRED)
+target_link_libraries(my_app PRIVATE MQT::CoreQDMI)
+mqt_copy_qdmi_runtime(my_app ibm-qdmi-device::ibm-qdmi-device)
+```
+
+See
+[native applications](https://mqt.readthedocs.io/projects/core/latest/qdmi/configuration.html#native-applications)
+for driver discovery and runtime files.
 
 [Releases page]: https://github.com/munich-quantum-software/ibm-qdmi-device/releases
