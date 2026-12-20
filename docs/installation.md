@@ -17,10 +17,8 @@ See [local simulation](python_package.md#local-simulation) for setup and
 limitations.
 
 The `executor` extra adds `qiskit-ibm-runtime` for
-[Executor programs](qiskit.md#optional-executor-primitive). The `qiskit`,
-`pennylane2` and `pennylane` extras install their respective framework
-independently. See the [dependency overview](dependencies.md) for native
-libraries and Python extras.
+[Executor programs](qiskit.md#optional-executor-primitive). See the
+[dependency overview](dependencies.md) for native libraries and Python extras.
 
 Prebuilt wheels are available for Linux (x86_64, aarch64; glibc 2.28 or newer),
 macOS (arm64, 13 or newer), and Windows (x86_64, ARM64). On other platforms, the
@@ -32,6 +30,9 @@ directory contains the native runtime and development components. The package
 includes typing metadata. Read the installed version with
 `importlib.metadata.version("ibm-qdmi")`. See the
 [Python package guide](python_package.md) for installed paths and CLI options.
+
+For direct access to QDMI from Python, install `ibm-qdmi[mqt-core]`. Each SDK
+extra already includes MQT Core.
 
 ## Check the installation
 
@@ -97,15 +98,12 @@ The exported target carries `QDMI_DEVICE_ID`, `QDMI_DEVICE_PREFIX`, and
 `QDMI_MANIFEST_NAME` properties. See the [usage guide](api.md) for the supported
 interface and a query example.
 
-To build and install the Python package and its extras from the checkout instead
-of PyPI:
+To install from a checkout, replace `ibm-qdmi` in the installation command with
+`.` and keep the extras you need. For example, to use CUDA-Q:
 
 ```console
 uv venv
-uv pip install .
-uv pip install ".[qiskit]"
-uv pip install ".[executor]"
-uv pip install ".[pennylane2]"
+uv pip install ".[cudaq]"
 ```
 
 ## TLS certificates

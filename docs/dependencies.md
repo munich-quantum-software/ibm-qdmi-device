@@ -35,14 +35,15 @@ bundled in the IBM wheel.
 
 | Extra        | Dependencies                            | Purpose                                             |
 | :----------- | :-------------------------------------- | :-------------------------------------------------- |
+| `mqt-core`   | MQT Core                                | Open devices and submit QDMI jobs directly          |
 | `qiskit`     | [MQT Core] with Qiskit support          | Qiskit backend and shared QDMI job handling         |
 | `pennylane2` | [MQT Core] with PennyLane 2             | Finite-shot QNodes                                  |
 | `pennylane`  | [MQT Core] with PennyLane Classic       | Finite-shot QNodes                                  |
+| `cudaq`      | MQT Core with CUDA-Q                    | Sample kernels                                      |
 | `executor`   | `qiskit` extra and [Qiskit IBM Runtime] | Executor encoding                                   |
 | `mock`       | `executor` extra                        | Local simulation with official fake-device metadata |
 
-For [CUDA-Q](cudaq.md), install `mqt-core[cudaq]>=4.3` alongside `ibm-qdmi`. See
-[Choose your SDK](index.md#choose-your-sdk) for installation and usage.
+See [Choose your SDK](index.md#choose-your-sdk) for installation and usage.
 [Package metadata] records the dependency bounds.
 
 ## Build dependencies

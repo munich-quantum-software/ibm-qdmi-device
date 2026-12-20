@@ -259,7 +259,9 @@ def test_native_gates_survive_serialization(runtime: Runtime, name: str) -> None
         if name == "ecr":
             qml.ECR([0, 1])
         else:
+            qml.SX(0)
             qml.IsingZZ(math.pi / 4, [0, 1])
+            qml.SX(0)
         return qml.counts(wires=[0, 1])
 
     assert sum(circuit().values()) == 32
@@ -443,21 +445,31 @@ def test_synthesized_cnot_preserves_directed_placement(runtime: Runtime, entangl
     ],
 )
 def test_native_rzz_angle_folding(runtime: Runtime, angle: float) -> None:
-    """Bound RZZ angles remain equivalent across signs, quadrants, and periods."""
+    """Folding RZZ angles preserves readout across signs, quadrants, and periods."""
     configure_entangler(runtime, "rzz")
     device = open_device(runtime)
-    tape = QuantumScript([ops.IsingZZ(angle, [0, 1])], [qml.sample(wires=[0, 1])], shots=1)
+    # A terminal RZZ cannot change computational basis counts and may be removed.
+    tape = QuantumScript(
+        [ops.SX(0), ops.SX(1), ops.IsingZZ(angle, [0, 1]), ops.SX(0), ops.SX(1)],
+        [qml.sample(wires=[0, 1])],
+        shots=1,
+    )
     device.execute(tape)
     source = runtime.snapshot()["submissions"][0]["params"]["pubs"][0][0]
     emitted = submitted_circuit(source)
-    assert set(emitted.count_ops()) <= {"x", "rz", "rzz", "measure"}
+    assert set(emitted.count_ops()) <= {"x", "sx", "rz", "rzz", "measure"}
     for instruction in emitted.data:
         if instruction.operation.name == "rzz":
             assert 0 <= float(instruction.operation.params[0]) <= math.pi / 2
     expected = QuantumCircuit(emitted.num_qubits)
+    expected.sx([0, 1])
     expected.rzz(angle, 0, 1)
+    expected.sx([0, 1])
     emitted.remove_final_measurements()
-    assert QiskitOperator(emitted).equiv(QiskitOperator(expected))
+    # Readout agrees for every input exactly when the two unitaries
+    # differ only by a phase per output basis state.
+    difference = QiskitOperator(emitted).data @ QiskitOperator(expected).data.conj().T
+    np.testing.assert_allclose(np.abs(difference), np.eye(len(difference)), atol=1e-10)
 
 
 def test_native_rzz_parameter_shift_gradient(runtime: Runtime) -> None:

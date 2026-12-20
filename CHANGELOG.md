@@ -12,6 +12,8 @@ releases may include breaking changes.
 
 ### Added
 
+- 📦 Install CUDA-Q with `ibm-qdmi[cudaq]` or use `ibm-qdmi[mqt-core]` for
+  direct QDMI access ([#176]) ([**@burgholzer**])
 - ✨ Support PennyLane 2 alongside PennyLane Classic ([#168])
   ([**@burgholzer**])
 - ✨ Expose typed IBM QDMI aliases, `open_device` and `job_parameters`. Use
@@ -189,6 +191,7 @@ _This is the initial release of the IBM QDMI Device._
 
 <!-- PR links (sorted by PR number in descending order) -->
 
+[#176]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/176
 [#168]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/168
 [#152]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/152
 [#151]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/151

@@ -26,7 +26,7 @@ backend available to your instance, such as `ibm.berlin` or `ibm.aachen`.
 | ------------------------- | --------------------------------------------------------------------- |
 | [Qiskit](qiskit.md)       | Run circuits on a local fake backend or use IBM Sampler and Executor. |
 | [PennyLane](pennylane.md) | Run finite-shot QNodes and configure dynamical decoupling.            |
-| [CUDA-Q](cudaq.md)        | Sample a kernel on a backend available to your IBM instance.          |
+| [CUDA-Q](cudaq.md)        | Sample a kernel locally or on IBM hardware.                           |
 
 To try your SDK locally without an account, follow the
 [MQT Core 4.3 SDK guides](https://mqt.readthedocs.io/projects/core/latest/qdmi/index.html#sdk-adapters)
