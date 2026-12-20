@@ -32,6 +32,13 @@ releases may include breaking changes.
 
 ### Changed
 
+- 💥 Use `IBMDevice("ibm.berlin", wires=2)` or
+  `qp.device("ibm.berlin", wires=2)` in place of `IBMBerlinDevice`. The same
+  applies to Aachen. Pass wire labels or counts with `wires=` ([#176])
+  ([**@burgholzer**])
+- 💥 Reject conflicting device IDs and session settings when reusing an open
+  device in Qiskit or PennyLane. Pass only `device=` to keep its settings
+  ([#176]) ([**@burgholzer**])
 - 💥 Replace the custom IBM backend selector with the standard QDMI `BACKEND`
   session parameter ([#152]) ([**@marcelwa**], [**@burgholzer**])
 - ♻️ Return zero for unwritten OpenQASM output bits in the local mock with MQT

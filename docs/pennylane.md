@@ -8,8 +8,8 @@ language_info:
 
 # PennyLane
 
-Use `ibm.berlin` or `ibm.aachen` as the PennyLane device name. To select another
-backend, use `ibm.default` and pass its name to
+Use the [catalogue ID](device_catalog.md) as the PennyLane device name. To
+select another backend, use `ibm.default` and pass its name to
 {py:class}`~ibm.qdmi.pennylane.IBMDevice` with `backend_name`.
 
 ## Install
@@ -48,10 +48,17 @@ Supply `api_key`, `instance_crn`, and `backend_name` to override connection
 settings. Omitted arguments use the native session configuration; a configured
 authentication file takes precedence over `IBM_QUANTUM_API_KEY`.
 
-To [reuse an open device](configuration.md#reuse-a-session), pass it to
-`qp.device("ibm.default", device=opened_device, wires=2)`. Omit the connection
-settings. To share the same job parameters across SDKs, use
-[MQT Core's generic `QDMIDevice`](https://mqt.readthedocs.io/projects/core/latest/qdmi/driver.html#reuse-a-device-across-sdks).
+To [reuse an open session](configuration.md#reuse-a-session), pass the QDMI
+device to `qp.device("ibm.default", device=opened_device, wires=2)`. You can
+also use its catalogue ID as the plugin name. Omit connection settings when
+reusing a device.
+
+For
+[compilation options](https://mqt.readthedocs.io/projects/core/latest/qdmi/pennylane_device.html#compiler-options-and-compiled-programs)
+or
+[job parameters shared across SDKs](https://mqt.readthedocs.io/projects/core/latest/qdmi/driver.html#reuse-a-device-across-sdks),
+use MQT Core's generic plugin,
+`qp.device("mqt.qdmi", device=opened_device, wires=2)`.
 
 To run locally without an IBM account, add `mock` to your PennyLane extra (for
 example, `ibm-qdmi[pennylane2,mock]`) and use

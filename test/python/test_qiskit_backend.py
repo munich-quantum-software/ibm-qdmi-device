@@ -305,7 +305,9 @@ def test_session_overrides_and_existing_device(monkeypatch: pytest.MonkeyPatch, 
     IBMBackend(device=device)
     assert initialized.call_args.kwargs["device"] is device
     assert opened.call_count == 1
-    with pytest.raises(ValueError, match="exclusive"):
+    with pytest.raises(ValueError, match="different device ID"):
+        IBMBackend("ibm.berlin", device=device)
+    with pytest.raises(ValueError, match="session"):
         IBMBackend(device=device, api_key="")
 
 
@@ -319,6 +321,7 @@ def test_concrete_catalogue_selection(
     url = runtime.snapshot()["url"]
     backend = IBMBackend(device_id, api_key="synthetic-key", instance_crn=CRN, base_url=url, auth_url=url + "/auth")
     assert backend.device.name() == backend_name
+    assert backend.device_id == device_id
     assert any(f"/backends/{backend_name}/configuration" in path for path, _, _ in runtime.snapshot()["requests"])
 
 

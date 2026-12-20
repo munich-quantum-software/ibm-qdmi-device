@@ -19,12 +19,14 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, ClassVar
+from functools import partial
+from typing import TYPE_CHECKING
 
 from mqt.core.plugins.pennylane.device import QDMIDevice
 from mqt.core.plugins.pennylane.exceptions import PennyLaneConfigurationError
 
-from . import IBM_QDMI_DEVICE_ID, job_parameters, open_device
+from . import job_parameters
+from ._session import resolve_device
 
 if TYPE_CHECKING:
     from collections.abc import Hashable, Mapping, Sequence
@@ -34,29 +36,27 @@ if TYPE_CHECKING:
 
     from . import SessionOptions
 
-__all__ = ["IBMAachenDevice", "IBMBerlinDevice", "IBMDevice"]
+__all__ = ["IBMDevice"]
 
 
 class IBMDevice(QDMIDevice):
     """Run finite-shot PennyLane programs on IBM Quantum Platform.
 
     Args:
+        device_id: Stable ID from the installed IBM catalogue.
         wires: Qubit labels or number of qubits. MQT Core maps these labels to
             device qubits during compilation. Defaults to all backend qubits.
-        device_id: Catalogue ID; defaults to the entry point's stable IBM ID.
-        device: An already-open device, exclusive with connection overrides.
+        device: An open IBM device. Its ID must match any selected catalogue entry.
         max_execution_time: QPU execution time limit in seconds.
         dynamical_decoupling: IBM Sampler dynamical decoupling options.
         **session: Connection settings accepted by :func:`ibm.qdmi.open_device`.
     """
 
-    qdmi_device_id: ClassVar[str] = IBM_QDMI_DEVICE_ID
-
     def __init__(
         self,
+        device_id: str | None = None,
         wires: int | Sequence[Hashable] | None = None,
         *,
-        device_id: str | None = None,
         device: Device | None = None,
         max_execution_time: int | None = None,
         dynamical_decoupling: Mapping[str, object] | None = None,
@@ -67,27 +67,16 @@ class IBMDevice(QDMIDevice):
         Raises:
             PennyLaneConfigurationError: Invalid job options or conflicting connection overrides.
         """
-        if device is not None and (device_id is not None or any(value is not None for value in session.values())):
-            msg = "An already-open device is exclusive with connection overrides."
-            raise PennyLaneConfigurationError(msg)
         try:
             parameters = job_parameters(
                 max_execution_time=max_execution_time, dynamical_decoupling=dynamical_decoupling
             )
-            if device is None:
-                device = open_device(self.qdmi_device_id if device_id is None else device_id, **session)
+            device = resolve_device(device_id, device, session)
         except (IndexError, RuntimeError, TypeError, ValueError) as error:
             raise PennyLaneConfigurationError(str(error)) from error
         super().__init__(device=device, wires=wires, job_parameters=parameters)
 
 
-class IBMBerlinDevice(IBMDevice):
-    """PennyLane entry point for the packaged Berlin backend."""
-
-    qdmi_device_id = "ibm.berlin"
-
-
-class IBMAachenDevice(IBMDevice):
-    """PennyLane entry point for the packaged Aachen backend."""
-
-    qdmi_device_id = "ibm.aachen"
+# PennyLane calls the entry point without passing the selected plugin name.
+_berlin = partial(IBMDevice, "ibm.berlin")
+_aachen = partial(IBMDevice, "ibm.aachen")

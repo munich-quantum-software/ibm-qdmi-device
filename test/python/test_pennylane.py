@@ -54,7 +54,7 @@ from qiskit.quantum_info import Operator as QiskitOperator
 from qiskit_service import submitted_circuit
 
 from ibm.qdmi import mock
-from ibm.qdmi.pennylane import IBMBerlinDevice, IBMDevice
+from ibm.qdmi.pennylane import IBMDevice
 
 if TYPE_CHECKING:
     from collections.abc import Hashable, Sequence
@@ -161,6 +161,8 @@ def test_catalogue_entrypoints(
     )
     assert isinstance(device, IBMDevice)
     assert device.device_id == identifier
+    reused = qml.device(identifier, device=device.qdmi_device, wires=1)
+    assert reused.qdmi_device is device.qdmi_device
     assert device.qdmi_device.name() == backend
     assert not runtime.snapshot()["submissions"]
 
@@ -172,7 +174,7 @@ def test_concrete_catalogue_device_ignores_generic_mock_selector(monkeypatch: py
     connection = Mock(side_effect=AssertionError("Concrete device selected a mock"))
     monkeypatch.setattr("mqt.core.qdmi.builtin_driver.open_device", opened)
     monkeypatch.setattr(mock, "connection", connection)
-    device = IBMBerlinDevice(wires=1)
+    device = qml.device("ibm.berlin", wires=1)
     assert device.qdmi_device is opened.return_value
     assert opened.call_args.args == ("ibm.berlin",)
     connection.assert_not_called()
@@ -190,7 +192,9 @@ def test_session_overrides_and_existing_device(
     original = IBMDevice(wires=2, base_url=url, auth_url=url + "/auth") if use_environment else open_device(runtime)
     adapted = IBMDevice(device=original.qdmi_device, wires=["a", "b"])
     assert adapted.qdmi_device is original.qdmi_device
-    with pytest.raises(PennyLaneConfigurationError, match="exclusive"):
+    with pytest.raises(PennyLaneConfigurationError, match="different device ID"):
+        qml.device("ibm.berlin", device=original.qdmi_device)
+    with pytest.raises(PennyLaneConfigurationError, match="session"):
         IBMDevice(device=original.qdmi_device, backend_name="ibm_test")
     assert all("wrong-key" not in body.decode() for _, _, body in runtime.snapshot()["requests"])
 

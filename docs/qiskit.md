@@ -45,9 +45,11 @@ and environment defaults. For credential precedence and trusted endpoint
 overrides, see [session configuration](configuration.md#session-configuration).
 
 To [reuse an open device](configuration.md#reuse-a-session), pass
-`IBMBackend(device=device)` without connection overrides. `device_id` and
-`provider` can supply identity metadata for that device; registered devices also
-support the inherited `IBMBackend.from_device_id()` factory.
+`IBMBackend(device=device)` and omit the connection settings.
+`backend.device_id` reports the ID of the open device. To open a new session
+with
+[MQT Core session settings](https://mqt.readthedocs.io/projects/core/latest/qdmi/driver.html#set-session-parameters),
+use `IBMBackend.from_device_id(device_id, session_parameters=settings)`.
 
 ### Run locally
 
@@ -149,11 +151,11 @@ when abandoning pending work. See
 
 `backend.sampler()` and `backend.estimator()` use
 [MQT Core's Qiskit primitives](https://mqt.readthedocs.io/projects/core/latest/qdmi/qdmi_backend.html#use-qiskit-primitives).
-Both submit through the same IBM backend as `backend.run()`. Each expanded
-native job has its own execution cap. Agree on a total budget before running
-parameter sweeps or observable sets. IBM Runtime sessions, batching modes,
-mitigation controls, and provider-specific Runtime primitives are outside this
-interface.
+Both accept Qiskit circuits prepared for the selected backend. Pass the programs
+returned by `backend.compile` to `backend.run`. Each expanded native job has its
+own execution cap. Agree on a total budget before running parameter sweeps or
+observable sets. IBM Runtime sessions, batching modes, mitigation controls, and
+provider-specific Runtime primitives are outside this interface.
 
 ## Optional Executor primitive
 
