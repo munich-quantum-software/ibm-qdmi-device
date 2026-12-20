@@ -44,12 +44,15 @@ entry requires `backend_name`, an administrator's catalogue setting, or
 and environment defaults. For credential precedence and trusted endpoint
 overrides, see [session configuration](configuration.md#session-configuration).
 
-To [reuse an open device](configuration.md#reuse-a-session), pass
-`IBMBackend(device=device)` and omit the connection settings.
-`backend.device_id` reports the ID of the open device. To open a new session
-with
+If you have
 [MQT Core session settings](https://mqt.readthedocs.io/projects/core/latest/qdmi/driver.html#set-session-parameters),
-use `IBMBackend.from_device_id(device_id, session_parameters=settings)`.
+use `IBMBackend.from_device_id(device_id, session_parameters=settings)`. To
+[reuse an open device](configuration.md#reuse-a-session), pass
+`IBMBackend(device=device)` and omit the connection settings.
+
+In both cases, `backend.device_id` identifies the open device. With the
+[Executor extra](#optional-executor-primitive), call `backend.executor()` to run
+a quantum program.
 
 ### Run locally
 
