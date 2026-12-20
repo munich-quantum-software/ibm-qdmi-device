@@ -9,10 +9,21 @@ language_info:
 # Python package
 
 [Install `ibm-qdmi`](installation.md) in the environment where you run your
-application. To inspect the installation without opening a session, use
-`ibm-qdmi` or `python -m ibm.qdmi` with one of these options.
+application.
+
+## Command-line interface
+
+The base package includes `ibm-qdmi`. You can check the installation without an
+SDK, credentials or a device session.
+
+```console
+ibm-qdmi --version
+ibm-qdmi --catalog_path
+```
 
 ## Installed paths
+
+Use `ibm-qdmi` or `python -m ibm.qdmi` with one of these options.
 
 | Option           | Python constant in `ibm.qdmi`              | What you get            |
 | ---------------- | ------------------------------------------ | ----------------------- |
@@ -36,11 +47,8 @@ print(IBM_QDMI_LIBRARY_PATH)
 print(IBM_QDMI_CATALOG_PATH)
 ```
 
-## Command-line interface
-
-Use `ibm-qdmi --version` to check the installed version. See
-[device discovery](installation.md#device-discovery) for catalogue entries and
-MQT Core configuration.
+See [device discovery](installation.md#device-discovery) for catalogue entries
+and MQT Core configuration.
 
 ## Local simulation
 
