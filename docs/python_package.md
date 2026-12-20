@@ -8,22 +8,18 @@ language_info:
 
 # Python package
 
-The `ibm-qdmi` distribution provides the `ibm.qdmi` namespace and bundles the
-native library, device catalogue, headers, and CMake configuration. Install it
-from PyPI with `uv pip install ibm-qdmi`; see
-[installation](installation.md#python-package) for extras and supported
-platforms. Importing the package does not load a device or contact IBM.
+[Install `ibm-qdmi`](installation.md) in the environment where you run your
+application. To inspect the installation without opening a session, use
+`ibm-qdmi` or `python -m ibm.qdmi` with one of these options.
 
 ## Installed paths
 
-Use the exported `pathlib.Path` constants to locate installed files:
-
-| Constant                                   | Installed resource          |
-| :----------------------------------------- | :-------------------------- |
-| {py:data}`~ibm.qdmi.IBM_QDMI_LIBRARY_PATH` | Native shared library       |
-| {py:data}`~ibm.qdmi.IBM_QDMI_CATALOG_PATH` | QDMI device catalogue       |
-| {py:data}`~ibm.qdmi.IBM_QDMI_INCLUDE_DIR`  | Public headers              |
-| {py:data}`~ibm.qdmi.IBM_QDMI_CMAKE_DIR`    | CMake package configuration |
+| Option           | Python constant in `ibm.qdmi`              | What you get            |
+| ---------------- | ------------------------------------------ | ----------------------- |
+| `--catalog_path` | {py:data}`~ibm.qdmi.IBM_QDMI_CATALOG_PATH` | Device manifest         |
+| `--lib_path`     | {py:data}`~ibm.qdmi.IBM_QDMI_LIBRARY_PATH` | Native library          |
+| `--include_dir`  | {py:data}`~ibm.qdmi.IBM_QDMI_INCLUDE_DIR`  | C and C++ headers       |
+| `--cmake_dir`    | {py:data}`~ibm.qdmi.IBM_QDMI_CMAKE_DIR`    | CMake package directory |
 
 The package also exports {py:data}`~ibm.qdmi.IBM_QDMI_DEVICE_ID` and
 {py:data}`~ibm.qdmi.IBM_QDMI_PREFIX`. The generated
@@ -42,27 +38,21 @@ print(IBM_QDMI_CATALOG_PATH)
 
 ## Command-line interface
 
-Inspect the installed package without opening a session:
-
-```console
-ibm-qdmi --version
-ibm-qdmi --lib_path
-ibm-qdmi --catalog_path
-ibm-qdmi --include_dir
-ibm-qdmi --cmake_dir
-```
-
-`python -m ibm.qdmi` accepts the same options. See
+Use `ibm-qdmi --version` to check the installed version. See
 [device discovery](installation.md#device-discovery) for catalogue entries and
 MQT Core configuration.
 
 ## Local simulation
 
-Install `ibm-qdmi[mock]` and pass `backend_name="fake_manila"` to `IBMBackend`
-or `IBMDevice`. The [Qiskit](qiskit.md#run-locally) and
-[PennyLane](pennylane.md#configure-a-device) guides show both calls. With
-[CUDA-Q](cudaq.md#run-locally), pass the device returned by
-`open_device(backend_name="fake_manila")` to `set_target`.
+Use `backend_name="fake_manila"` to run locally without an IBM account. The
+`mock` extra includes Qiskit. For other SDKs, combine the extras.
+
+| SDK                                                  | Install for local simulation |
+| ---------------------------------------------------- | ---------------------------- |
+| [Qiskit](qiskit.md#run-locally)                      | `ibm-qdmi[mock]`             |
+| [PennyLane 2](pennylane.md#configure-a-device)       | `ibm-qdmi[pennylane2,mock]`  |
+| [PennyLane Classic](pennylane.md#configure-a-device) | `ibm-qdmi[pennylane,mock]`   |
+| [CUDA-Q](cudaq.md#run-locally)                       | `ibm-qdmi[cudaq,mock]`       |
 
 The local simulator uses IBM Runtime's bundled
 [fake device snapshots](https://quantum.cloud.ibm.com/docs/en/api/qiskit-ibm-runtime/fake-provider)

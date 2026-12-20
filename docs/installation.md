@@ -2,19 +2,22 @@
 
 ## Python package
 
-Install the `ibm-qdmi` distribution from
-[PyPI](https://pypi.org/project/ibm-qdmi/) with Python 3.11.5 or newer:
+The base package requires Python 3.11.5 or later. Choose
+[Qiskit](qiskit.md#install), [PennyLane](pennylane.md#install), or
+[CUDA-Q](cudaq.md#install) to check platform support and install your SDK, the
+provider, and MQT Core 4.3 in one command.
+
+For direct access to QDMI from Python, install the `mqt-core` extra.
 
 ```console
-uv pip install ibm-qdmi
+uv pip install "ibm-qdmi[mqt-core]"
 ```
 
-[Choose your SDK](index.md#choose-your-sdk) for the installation commands for
-Qiskit, PennyLane, and CUDA-Q.
+If you only need the native library, headers, CMake files, and device catalogue,
+install `ibm-qdmi` without extras.
 
-For local IBM device simulation without Cloud access, install `ibm-qdmi[mock]`.
-See [local simulation](python_package.md#local-simulation) for setup and
-limitations.
+To [simulate a backend locally](python_package.md#local-simulation), add `mock`
+to your SDK extras. The mock already includes the Qiskit extra.
 
 The `executor` extra adds `qiskit-ibm-runtime` for
 [Executor programs](qiskit.md#optional-executor-primitive). See the
@@ -25,27 +28,20 @@ macOS (arm64, 13 or newer), and Windows (x86_64, ARM64). On other platforms, the
 installer builds the source distribution, which requires the
 [build tools](#building-from-source).
 
-The `ibm-qdmi` distribution installs the `ibm.qdmi` namespace. Its `data/`
-directory contains the native runtime and development components. The package
-includes typing metadata. Read the installed version with
-`importlib.metadata.version("ibm-qdmi")`. See the
-[Python package guide](python_package.md) for installed paths and CLI options.
-
-For direct access to QDMI from Python, install `ibm-qdmi[mqt-core]`. Each SDK
-extra already includes MQT Core.
-
 ## Check the installation
 
-Run `ibm-qdmi --catalog_path` to locate the installed manifest. With MQT Core
-4.3 installed in the same environment, you can also list
-[configured devices](device_catalog.md) without credentials or network access.
+Run `ibm-qdmi --catalog_path` to locate the installed
+[device catalogue](device_catalog.md). This works with the base package.
+
+With MQT Core 4.3 in the same environment, you can also list device IDs without
+credentials or network access.
 
 ```console
 mqt-core compile --qdmi-list-devices
 ```
 
-Look for `ibm.berlin`. A listed ID tells you that the driver found a definition.
-[Configure access](configuration.md) before opening a remote device. If the ID
+If you see `ibm.berlin`, the driver found the device definition.
+[Configure access](configuration.md) before opening a remote session. If the ID
 is missing, see [Troubleshooting](troubleshooting.md).
 
 ## Native package
@@ -139,9 +135,10 @@ See [development](development.md) for wheel and source-distribution checks.
 
 ## MQT Core integration
 
-To load the device through MQT Core's C++ wrapper, use a source installation
-with the `Development` component. For an existing executable target `my_app`,
-copy the driver, device library, and manifest together.
+To use MQT Core's C++ wrapper,
+[build MQT Core from source](https://mqt.readthedocs.io/projects/core/latest/installation.html#integrating-mqt-core-into-your-project)
+and install the `Development` component. For an existing executable target
+`my_app`, copy the driver, device library, and manifest together.
 
 ```cmake
 find_package(mqt-core 4.3 CONFIG REQUIRED COMPONENTS Development)

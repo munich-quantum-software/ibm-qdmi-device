@@ -36,8 +36,14 @@ configuration and device behavior.
 
 ## Installation
 
-Install the package from [PyPI](https://pypi.org/project/ibm-qdmi/) with Python
-3.11.5 or newer:
+The
+[SDK guides](https://ibm-qdmi-device.readthedocs.io/latest/index.html#choose-your-sdk)
+show how to install the provider, your SDK, and
+[MQT Core 4.3](https://mqt.readthedocs.io/projects/core/latest/qdmi/index.html)
+in one command.
+
+Install the base package from [PyPI](https://pypi.org/project/ibm-qdmi/) with
+Python 3.11.5 or later.
 
 ```console
 uv venv
@@ -55,11 +61,6 @@ Use
 as a reference for connection and optional client settings. Supply credentials
 through the process environment or a secret manager; the device does not load
 `.env` files.
-
-The
-[SDK guides](https://ibm-qdmi-device.readthedocs.io/latest/index.html#choose-your-sdk)
-show how to install the dependencies for your SDK and select a device with
-[MQT Core 4.3](https://mqt.readthedocs.io/projects/core/latest/qdmi/index.html).
 
 ## Where to start
 
