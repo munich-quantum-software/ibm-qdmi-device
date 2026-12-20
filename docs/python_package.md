@@ -59,9 +59,13 @@ The local simulator uses IBM Runtime's bundled
 and runs QPY or OpenQASM 3 Sampler jobs and Executor programs through the
 installed native device. The same transpilation, Sampler, Estimator, and
 Executor interfaces work locally without an IBM account.
-`IBM_QUANTUM_BACKEND=fake_manila` also selects a fake for `ibm.default`;
-explicit connection settings instead select a remote service. Unknown fake names
-fail locally.
+
+For `ibm.default`, `ibm.qdmi.open_device` and the IBM Qiskit and PennyLane
+adapters also read `IBM_QUANTUM_BACKEND=fake_manila`. Unknown fake names fail
+locally. Explicit credentials or endpoint URLs select a remote service. For MQT
+Core's generic adapters and the standard CUDA-Q wheel,
+[pass the open device](configuration.md#reuse-a-session) to use the local
+simulator.
 
 The mock parses OpenQASM 3 in MQT Core's default compatibility mode. Unwritten
 classical output bits read as zero. Assign every output bit explicitly when
