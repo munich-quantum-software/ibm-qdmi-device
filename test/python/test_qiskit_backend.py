@@ -339,7 +339,7 @@ def test_compiled_zero_output_rejects_whole_batch(runtime: Runtime) -> None:
     backend = open_backend(runtime)
     unmeasured = QuantumCircuit(1)
     unmeasured.x(0)
-    program = serialize_program(unmeasured, target=TargetEnvironment.from_device(backend.device))
+    program = serialize_program(unmeasured, target=backend.target_environment)
     assert not isinstance(program, list)
     measured = QuantumCircuit(1, 1)
     measured.measure(0, 0)
