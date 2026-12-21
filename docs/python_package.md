@@ -8,22 +8,29 @@ language_info:
 
 # Python package
 
-The `ibm-qdmi` distribution provides the `ibm.qdmi` namespace and bundles the
-native library, device catalogue, headers, and CMake configuration. Install it
-from PyPI with `uv pip install ibm-qdmi`; see
-[installation](installation.md#python-package) for extras and supported
-platforms. Importing the package does not load a device or contact IBM.
+[Install `ibm-qdmi`](installation.md) in the environment where you run your
+application.
+
+## Command-line interface
+
+The base package includes `ibm-qdmi`. You can check the installation without an
+SDK, credentials or a device session.
+
+```console
+ibm-qdmi --version
+ibm-qdmi --catalog_path
+```
 
 ## Installed paths
 
-Use the exported `pathlib.Path` constants to locate installed files:
+Use `ibm-qdmi` or `python -m ibm.qdmi` with one of these options.
 
-| Constant                                   | Installed resource          |
-| :----------------------------------------- | :-------------------------- |
-| {py:data}`~ibm.qdmi.IBM_QDMI_LIBRARY_PATH` | Native shared library       |
-| {py:data}`~ibm.qdmi.IBM_QDMI_CATALOG_PATH` | QDMI device catalogue       |
-| {py:data}`~ibm.qdmi.IBM_QDMI_INCLUDE_DIR`  | Public headers              |
-| {py:data}`~ibm.qdmi.IBM_QDMI_CMAKE_DIR`    | CMake package configuration |
+| Option           | Python constant in `ibm.qdmi`              | What you get            |
+| ---------------- | ------------------------------------------ | ----------------------- |
+| `--catalog_path` | {py:data}`~ibm.qdmi.IBM_QDMI_CATALOG_PATH` | Device manifest         |
+| `--lib_path`     | {py:data}`~ibm.qdmi.IBM_QDMI_LIBRARY_PATH` | Native library          |
+| `--include_dir`  | {py:data}`~ibm.qdmi.IBM_QDMI_INCLUDE_DIR`  | C and C++ headers       |
+| `--cmake_dir`    | {py:data}`~ibm.qdmi.IBM_QDMI_CMAKE_DIR`    | CMake package directory |
 
 The package also exports {py:data}`~ibm.qdmi.IBM_QDMI_DEVICE_ID` and
 {py:data}`~ibm.qdmi.IBM_QDMI_PREFIX`. The generated
@@ -40,36 +47,33 @@ print(IBM_QDMI_LIBRARY_PATH)
 print(IBM_QDMI_CATALOG_PATH)
 ```
 
-## Command-line interface
-
-Inspect the installed package without opening a session:
-
-```console
-ibm-qdmi --version
-ibm-qdmi --lib_path
-ibm-qdmi --catalog_path
-ibm-qdmi --include_dir
-ibm-qdmi --cmake_dir
-```
-
-`python -m ibm.qdmi` accepts the same options. See
-[device discovery](installation.md#device-discovery) for catalogue entries and
-MQT Core configuration.
+See [device discovery](installation.md#device-discovery) for catalogue entries
+and MQT Core configuration.
 
 ## Local simulation
 
-Install `ibm-qdmi[mock]` and pass `backend_name="fake_manila"` to `IBMBackend`
-or `IBMDevice`. The [Qiskit](qiskit.md#run-locally) and
-[PennyLane](pennylane.md#configure-a-device) guides show both calls.
+Use `backend_name="fake_manila"` to run locally without an IBM account. The
+`mock` extra includes Qiskit. For other SDKs, combine the extras.
+
+| SDK                                                  | Install for local simulation |
+| ---------------------------------------------------- | ---------------------------- |
+| [Qiskit](qiskit.md#run-locally)                      | `ibm-qdmi[mock]`             |
+| [PennyLane 2](pennylane.md#configure-a-device)       | `ibm-qdmi[pennylane2,mock]`  |
+| [PennyLane Classic](pennylane.md#configure-a-device) | `ibm-qdmi[pennylane,mock]`   |
+| [CUDA-Q](cudaq.md#run-locally)                       | `ibm-qdmi[cudaq,mock]`       |
 
 The local simulator uses IBM Runtime's bundled
 [fake device snapshots](https://quantum.cloud.ibm.com/docs/en/api/qiskit-ibm-runtime/fake-provider)
 and runs QPY or OpenQASM 3 Sampler jobs and Executor programs through the
 installed native device. The same transpilation, Sampler, Estimator, and
 Executor interfaces work locally without an IBM account.
-`IBM_QUANTUM_BACKEND=fake_manila` also selects a fake for `ibm.default`;
-explicit connection settings instead select a remote service. Unknown fake names
-fail locally.
+
+For `ibm.default`, `ibm.qdmi.open_device` and the IBM Qiskit and PennyLane
+adapters also read `IBM_QUANTUM_BACKEND=fake_manila`. Unknown fake names fail
+locally. Explicit credentials or endpoint URLs select a remote service. For MQT
+Core's generic adapters and the standard CUDA-Q wheel,
+[pass the open device](configuration.md#reuse-a-session) to use the local
+simulator.
 
 The mock parses OpenQASM 3 in MQT Core's default compatibility mode. Unwritten
 classical output bits read as zero. Assign every output bit explicitly when

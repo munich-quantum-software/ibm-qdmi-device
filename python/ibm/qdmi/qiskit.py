@@ -32,7 +32,8 @@ except ImportError as error:
 
 from qiskit.circuit import QuantumCircuit
 
-from . import IBM_QDMI_DEVICE_ID, SessionOptions, job_parameters, open_device
+from . import job_parameters
+from ._session import resolve_device
 from .constants import DeviceProperty
 
 if TYPE_CHECKING:
@@ -48,6 +49,7 @@ if TYPE_CHECKING:
     from qiskit_ibm_runtime.options_models.executor import ExecutorOptions
     from qiskit_ibm_runtime.options_models.sampler import SamplerOptions
 
+    from . import SessionOptions
     from .executor import Executor, ExecutorEstimator, ExecutorSampler
 
 __all__ = ["IBMBackend"]
@@ -57,9 +59,9 @@ class IBMBackend(QDMIBackend):
     """Execute through an IBM QDMI session using MQT Core's shared adapter.
 
     Args:
-        device: An already-open QDMI device, exclusive with connection overrides.
+        device: An open device. Omit session settings and use its ID if you supply one.
         provider: Provider associated with this backend.
-        device_id: Catalogue ID, or identity metadata for an already-open device.
+        device_id: Stable ID from the installed catalogue. Defaults to ``ibm.default``.
         max_execution_time: Default QPU execution time limit in seconds.
         dynamical_decoupling: Default IBM Sampler dynamical decoupling options.
         **session: Connection settings accepted by :func:`ibm.qdmi.open_device`.
@@ -78,18 +80,8 @@ class IBMBackend(QDMIBackend):
         dynamical_decoupling: Mapping[str, object] | None = None,
         **session: Unpack[SessionOptions],
     ) -> None:
-        """Open a fresh session or adapt the supplied device.
-
-        Raises:
-            ValueError: An open device conflicts with connection overrides.
-        """
-        if device is None:
-            device_id = IBM_QDMI_DEVICE_ID if device_id is None else device_id
-            device = open_device(device_id, **session)
-        elif any(value is not None for value in session.values()):
-            msg = "An already-open device is exclusive with connection overrides."
-            raise ValueError(msg)
-        super().__init__(device=device, provider=provider, device_id=device_id)
+        """Open a fresh session or adapt the supplied device."""
+        super().__init__(device=resolve_device(device_id, device, session), provider=provider)
 
         if max_execution_time is not None or dynamical_decoupling is not None:
             self.set_options(max_execution_time=max_execution_time, dynamical_decoupling=dynamical_decoupling)

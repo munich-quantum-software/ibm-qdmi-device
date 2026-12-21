@@ -20,15 +20,13 @@
 from __future__ import annotations
 
 from collections import Counter
+from unittest.mock import Mock
 
 import pytest
-from offline_service import CRN
 from qiskit import qasm3
 from qiskit.utils import should_run_in_parallel
 from qiskit_service import open_backend, runtime_service
 from quantum_checks import valid_results, validate_execution
-
-from ibm.qdmi.qiskit import IBMBackend
 
 
 @pytest.mark.parametrize(
@@ -59,19 +57,8 @@ def test_hardware_contract_offline(
             runtime.set_state("Completed", 1)
         elif failure is not None:
             runtime.set_failure(failure)
-        opened = []
-
-        def open_backend() -> IBMBackend:
-            opened.append(True)
-            return IBMBackend(
-                backend_name="ibm_test",
-                api_key="synthetic-key",
-                instance_crn=CRN,
-                base_url=runtime.snapshot()["url"],
-                auth_url=runtime.snapshot()["url"] + "/auth",
-            )
-
-        outcome = validate_execution(open_backend, timeout=2)
+        connect = Mock(side_effect=lambda: open_backend(runtime))
+        outcome = validate_execution(connect, timeout=2)
         expected = {
             None: None,
             "Queued": "timeout",
@@ -86,7 +73,7 @@ def test_hardware_contract_offline(
         assert outcome == expected[failure]
         state = runtime.snapshot()
         assert len(state["submissions"]) == (0 if failure == "authentication" else 1)
-        assert len(opened) == (2 if failure in {None, "retrieval"} else 1)
+        assert connect.call_count == (2 if failure in {None, "retrieval"} else 1)
         assert len(state["cancellations"]) == int(failure in {"Queued", "cancellation", "status"})
         if state["submissions"]:
             request = state["submissions"][0]

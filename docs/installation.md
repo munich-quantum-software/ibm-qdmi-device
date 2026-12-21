@@ -2,49 +2,63 @@
 
 ## Python package
 
-Install the `ibm-qdmi` distribution from
-[PyPI](https://pypi.org/project/ibm-qdmi/) with Python 3.11.5 or newer:
+The base package requires Python 3.11.5 or later. Choose
+[Qiskit](qiskit.md#install), [PennyLane](pennylane.md#install), or
+[CUDA-Q](cudaq.md#install) to check platform support and install your SDK, the
+provider, and MQT Core 4.3 in one command.
+
+For direct access to QDMI from Python, install the `mqt-core` extra.
 
 ```console
-uv venv
-uv pip install ibm-qdmi
+uv pip install "ibm-qdmi[mqt-core]"
 ```
 
-[Choose your SDK](index.md#choose-your-sdk) for the installation commands for
-Qiskit, PennyLane, and CUDA-Q.
+If you only need the native library, headers, CMake files, and device catalogue,
+install `ibm-qdmi` without extras.
 
-For local IBM device simulation without Cloud access, install `ibm-qdmi[mock]`.
-See [local simulation](python_package.md#local-simulation) for setup and
-limitations.
+To [simulate a backend locally](python_package.md#local-simulation), add `mock`
+to your SDK extras. The mock already includes the Qiskit extra.
 
 The `executor` extra adds `qiskit-ibm-runtime` for
-[Executor programs](qiskit.md#optional-executor-primitive). The `qiskit`,
-`pennylane2` and `pennylane` extras install their respective framework
-independently. See the [dependency overview](dependencies.md) for native
-libraries and Python extras.
+[Executor programs](qiskit.md#optional-executor-primitive). See the
+[dependency overview](dependencies.md) for native libraries and Python extras.
 
 Prebuilt wheels are available for Linux (x86_64, aarch64; glibc 2.28 or newer),
 macOS (arm64, 13 or newer), and Windows (x86_64, ARM64). On other platforms, the
 installer builds the source distribution, which requires the
 [build tools](#building-from-source).
 
-The `ibm-qdmi` distribution installs the `ibm.qdmi` namespace. Its `data/`
-directory contains the native runtime and development components. The package
-includes typing metadata. Read the installed version with
-`importlib.metadata.version("ibm-qdmi")`. See the
-[Python package guide](python_package.md) for installed paths and CLI options.
+## Check the installation
 
-## Native package
+Run `ibm-qdmi --catalog_path` to locate the installed
+[device catalogue](device_catalog.md). This works with the base package.
 
-The wheel includes the headers and CMake package configuration. C and C++
-projects can build against an installed wheel by passing
-`-DCMAKE_PREFIX_PATH="$(ibm-qdmi --cmake_dir)"` to CMake.
+With MQT Core 4.3 in the same environment, you can also list device IDs without
+credentials or network access.
+
+```console
+mqt-core compile --qdmi-list-devices
+```
+
+If you see `ibm.berlin`, the driver found the device definition.
+[Configure access](configuration.md) before opening a remote session. If the ID
+is missing, see [Troubleshooting](troubleshooting.md).
+
+To use a custom registry, pass `--qdmi-config=registry.json` when listing IDs
+and when
+[running a circuit](https://mqt.readthedocs.io/projects/core/latest/installation.html#run-on-a-qdmi-device).
+
+(native-package)=
 
 ## Prebuilt C++ device
 
-Download the archive for your operating system and CPU from the [Releases page]
-and extract `ibm-qdmi-device_*.tar.gz`. To configure your project, set
-`CMAKE_PREFIX_PATH` to the extracted `ibm-qdmi-device/` directory.
+If you installed the Python wheel, pass
+`-DCMAKE_PREFIX_PATH="$(ibm-qdmi --cmake_dir)"` to CMake.
+
+For a standalone installation, download the archive for your operating system
+and CPU from the [Releases page] and extract `ibm-qdmi-device_*.tar.gz`. To
+configure your project, set `CMAKE_PREFIX_PATH` to the extracted
+`ibm-qdmi-device/` directory.
 
 ```cmake
 find_package(ibm-qdmi-device CONFIG REQUIRED)
@@ -76,7 +90,7 @@ catalogue. The `ibm-qdmi-device_Development` component installs headers, link
 artifacts, and CMake package configuration. Install both to build a downstream
 consumer.
 
-Consumers use `find_package(ibm-qdmi-device 0.1 REQUIRED CONFIG)` and link
+Consumers use `find_package(ibm-qdmi-device CONFIG REQUIRED)` and link
 `ibm-qdmi-device::ibm-qdmi-device`. Set `CMAKE_PREFIX_PATH` to the installation
 prefix. Headers use the `ibm_qdmi/` include directory.
 
@@ -84,22 +98,12 @@ The exported target carries `QDMI_DEVICE_ID`, `QDMI_DEVICE_PREFIX`, and
 `QDMI_MANIFEST_NAME` properties. See the [usage guide](api.md) for the supported
 interface and a query example.
 
-To read the parameter domains of native gates from a C++ client, use MQT Core
-4.3 or later:
-
-```cmake
-find_package(mqt-core 4.3 CONFIG REQUIRED COMPONENTS Development)
-```
-
-To build and install the Python package and its extras from the checkout instead
-of PyPI:
+To install from a checkout, replace `ibm-qdmi` in the installation command with
+`.` and keep the extras you need. For example, to use CUDA-Q:
 
 ```console
 uv venv
-uv pip install .
-uv pip install ".[qiskit]"
-uv pip install ".[executor]"
-uv pip install ".[pennylane2]"
+uv pip install ".[cudaq]"
 ```
 
 ## TLS certificates
@@ -115,33 +119,30 @@ enabled. These settings apply to both native and Python clients.
 
 ## Device discovery
 
-The relocatable `ibm-qdmi-device.qdmi.json` catalogue lives beside the shared
-library. It contains `ibm.default`, `ibm.berlin`, and `ibm.aachen`. Concrete
-entries set only the backend name. The generic entry requires an explicit
-backend. Supply credentials and the instance CRN when opening a session; the
-catalogue contains neither.
+The relocatable `ibm-qdmi-device.qdmi.json` [catalogue](device_catalog.md) lives
+beside the shared library. It contains no credentials.
 
-MQT Core discovers the installed catalogue automatically in Python. For a native
-installation outside the driver’s search paths, set `MQT_CORE_QDMI_CONFIG_FILE`
-to the catalogue path before opening the first device. The driver resolves the
-library relative to that file. Move the catalogue and library together when
-relocating a native installation.
+MQT Core discovers the catalogue automatically in Python. For cluster
+deployments, see [IBM Quantum on Slurm](slurm.md). For wheel and
+source-distribution checks, see [development](development.md).
 
-`ibm-qdmi --catalog_path` prints the installed catalogue path without loading a
-device or contacting IBM. See the
-[information CLI](python_package.md#command-line-interface) for the remaining
-options and the equivalent `python -m ibm.qdmi` interface.
+## MQT Core integration
 
-For Slurm deployments, follow
-[MQSC Orchestrator's deployment guide](https://github.com/munich-quantum-software/orchestrator/blob/main/docs/deployment.md).
-Install `ibm-qdmi` in the workload environment on quantum access nodes and use
-its QDMI catalogue IDs, such as `ibm.berlin`, as Slurm resource names.
+To use MQT Core's C++ wrapper,
+[build MQT Core from source](https://mqt.readthedocs.io/projects/core/latest/installation.html#integrating-mqt-core-into-your-project)
+and install the `Development` component. For an existing executable target
+`my_app`, copy the driver, device library, and manifest together.
 
-Supply `IBM_QUANTUM_API_KEY` and `IBM_QUANTUM_INSTANCE_CRN` through the site's
-credential mechanism, or use a private `auth-file` readable by the job user.
-Keep credentials out of Slurm configuration and job scripts. Slurm controls
-local access; IBM queues, quotas, and charges still apply.
+```cmake
+find_package(mqt-core 4.3 CONFIG REQUIRED COMPONENTS Development)
+find_package(ibm-qdmi-device CONFIG REQUIRED)
+target_link_libraries(my_app PRIVATE MQT::CoreQDMI)
+mqt_copy_qdmi_runtime(my_app ibm-qdmi-device::ibm-qdmi-device)
+```
 
-See [development](development.md) for wheel and source-distribution checks.
+To load a device installed elsewhere, set `MQT_CORE_QDMI_CONFIG_FILE` to its
+catalogue path. See
+[native applications](https://mqt.readthedocs.io/projects/core/latest/qdmi/configuration.html#native-applications)
+for driver discovery and runtime files.
 
 [Releases page]: https://github.com/munich-quantum-software/ibm-qdmi-device/releases

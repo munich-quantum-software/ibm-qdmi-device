@@ -9,84 +9,29 @@ language_info:
 <!-- rumdl-disable MD041 -->
 (api-status)=
 
-# Usage guide
+# Native device usage
 
 ## Native interface
 
-The library implements the IBM-prefixed QDMI 1.4.0 device interface: device
+The library implements the IBM-prefixed QDMI 1.4.1 device interface: device
 lifecycle, sessions, metadata queries, and jobs. Supported program formats are
 OpenQASM 3, QPY, and the [Executor extension](api.md#executor-extension).
 Child-device enumeration is unsupported.
 
 The {doc}`C/C++ API reference <c-cpp-api>` covers the device interface. The
-[QDMI reference](https://munich-quantum-software-stack.github.io/QDMI/v1.4.0/)
+[QDMI reference](https://munich-quantum-software-stack.github.io/QDMI/v1.4.1/)
 covers the client interface and shared types.
 
 <!-- rumdl-disable MD033 -->
-- <a href="cpp/include_2ibm-qdmi-device_2constants_8h.html">IBM constants</a>
+- <a href="cpp/ibm-qdmi-device_2constants_8h.html">IBM constants</a>
 - <a href="cpp/diagnostics_8h.html">Diagnostics</a>
 <!-- rumdl-enable MD033 -->
 
 ## Session configuration
 
-The repository's `.env.example` lists connection variables and optional client
-settings. The device reads process environment values; it does not load `.env`
-files.
-
-Include `ibm_qdmi/device.h` and `ibm-qdmi-device/constants.h`. Set parameters
-before initializing a session. Strings include the terminating null byte in
-`size`; embedded null bytes are rejected. A null value checks support without
-changing a parameter. Successful initialization freezes configuration. Failed
-initialization leaves the session configurable and safe to free.
-
-| Parameter                                        | Value                                                                                                       |
-| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| `QDMI_DEVICE_SESSION_PARAMETER_TOKEN`            | IBM Cloud API key, not an IAM bearer token; otherwise use an explicit key file, then `IBM_QUANTUM_API_KEY`. |
-| `QDMI_DEVICE_SESSION_PARAMETER_AUTHFILE`         | Optional UTF-8 path to a file containing only the API key.                                                  |
-| `QDMI_DEVICE_SESSION_PARAMETER_BACKEND`          | Backend name. Defaults to `IBM_QUANTUM_BACKEND`.                                                            |
-| `IBM_QDMI_DEVICE_SESSION_PARAMETER_INSTANCE_CRN` | Instance CRN; defaults to `IBM_QUANTUM_INSTANCE_CRN`; aliases session `CUSTOM2`.                            |
-| `QDMI_DEVICE_SESSION_PARAMETER_REQUESTTIMEOUT`   | Positive `uint64_t` in milliseconds from 1 through 2,147,483,647; default `30000`.                          |
-| `QDMI_DEVICE_SESSION_PARAMETER_BASEURL`          | Optional API root ending in `/api`, without `/v1`. Defaults from the CRN region.                            |
-| `QDMI_DEVICE_SESSION_PARAMETER_AUTHURL`          | Optional full IAM token endpoint; defaults to `https://iam.cloud.ibm.com/identity/token`.                   |
-
-Pass `request_timeout_ms` to `IBMBackend` or `IBMDevice`. With CUDA-Q, use
-[MQT Core's session settings](https://mqt.readthedocs.io/projects/core/latest/qdmi/driver.html#set-session-parameters).
-
-Default API roots are `https://quantum.cloud.ibm.com/api` for `us-east` and
-`https://eu-de.quantum.cloud.ibm.com/api` for `eu-de`. Other regions require an
-explicit root. Custom endpoints must use HTTPS; HTTP is accepted only for
-`localhost`, `127.0.0.1`, and `[::1]` loopback tests. Certificate verification
-stays enabled, and redirects are not followed. Configure only trusted endpoints.
-The API key, backend name, and instance CRN must resolve to nonempty values.
-Explicit parameters take precedence over environment values, including an
-explicit empty value, which fails validation. Defaults are read during session
-initialization. A failed attempt does not freeze them; an initialized session
-retains its configuration when the environment changes.
-
-Credential precedence is explicit token, explicit key file, then
-`IBM_QUANTUM_API_KEY`. A selected invalid or unreadable file never falls back to
-environment credentials. Files contain one raw UTF-8 key, optionally followed by
-LF or CRLF. Empty content, embedded newlines, and null bytes are rejected; other
-whitespace is preserved. Files are read during initialization. Unreadable files
-return `QDMI_ERROR_PERMISSIONDENIED`; malformed content or an empty path returns
-`QDMI_ERROR_INVALIDARGUMENT`. Saved Qiskit accounts are not read.
-
-The API key is exchanged at IAM. Backend requests use the resulting bearer
-token, `Service-CRN`, and `IBM-API-Version: 2026-04-15`. Tokens and their expiry
-belong to individual sessions. Refresh occurs before expiry and once after an
-HTTP 401; the authenticated GET is retried once. GET requests retry temporary
-connection failures and HTTP 429, 500, 502, 503, and 504 responses at most
-twice. Retries wait 100 then 200 milliseconds, or longer when `Retry-After`
-requires it. Authentication, requests, and backoff share the configured timeout,
-which defaults to 30 seconds. A shorter job-wait deadline takes precedence.
-Retries stop when the next delay cannot fit within that budget. POST requests,
-including IAM exchanges, job submission, and cancellation, are never retried.
-See
-[IBM authentication](https://quantum.cloud.ibm.com/docs/en/guides/cloud-setup-rest-api).
-
-Requests on different jobs and independent queries can run concurrently.
-Operations on one job and IAM refresh within a session are serialized. Job-wait
-deadlines include lock and authentication waits.
+[Configure IBM Cloud credentials and select a backend](configuration.md#session-configuration)
+before initializing a session. The [device catalogue](device_catalog.md) lists
+the available IDs.
 
 ## Query behavior
 
@@ -259,13 +204,14 @@ QPY bytes; `job_get_program` reports their exact size. For an open `device`:
 :tags: [skip-execution]
 
 from pathlib import Path
-from mqt.core.qdmi import ProgramFormat
+from mqt.core.qdmi import Job, ProgramFormat
 
 program = Path("compiled.qpy").read_bytes()
 job = device.submit_job(program, ProgramFormat.QPY, num_shots=128)
-job.wait(60)
-counts = job.get_counts()
-original = job.get_program(bytes)
+print(job.id, flush=True)
+if job.wait(timeout=60) and job.check() == Job.Status.DONE:
+    counts = job.get_counts()
+    original = job.get_program(bytes)
 ```
 
 See [Qiskit execution](qiskit.md#compile-and-execute) for conditional circuits.

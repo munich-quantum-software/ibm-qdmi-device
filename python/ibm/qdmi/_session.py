@@ -87,3 +87,20 @@ def open_device(
         backend=backend_name,
         custom_parameters=None if instance_crn is None else {SessionParameter.INSTANCE_CRN: instance_crn},
     )
+
+
+def resolve_device(device_id: str | None, device: Device | None, session: SessionOptions) -> Device:
+    """Open or reuse a device for an SDK adapter.
+
+    Returns:
+        The selected QDMI device.
+
+    Raises:
+        ValueError: If the ID or session settings conflict with an open device.
+    """
+    if device is None:
+        return open_device(IBM_QDMI_DEVICE_ID if device_id is None else device_id, **session)
+    if (device_id is not None and device_id != device.id) or any(value is not None for value in session.values()):
+        msg = "An already-open device cannot be combined with a different device ID or session settings."
+        raise ValueError(msg)
+    return device

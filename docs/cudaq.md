@@ -5,13 +5,18 @@ Quantum. Then call `cudaq.sample` to run your kernel.
 
 ## Install
 
+Check
+[CUDA-Q platform support](https://mqt.readthedocs.io/projects/core/latest/qdmi/cudaq.html#install)
+before installing the extra.
+
 ```console
-uv pip install ibm-qdmi "mqt-core[cudaq]>=4.3"
+uv pip install "ibm-qdmi[cudaq]"
 ```
 
-Set `IBM_QUANTUM_API_KEY` and `IBM_QUANTUM_INSTANCE_CRN` as described in
-[session configuration](api.md#session-configuration). Choose a backend
-available to your instance, such as `ibm.berlin` or `ibm.aachen`.
+To [run locally](#run-locally), install `ibm-qdmi[cudaq,mock]` instead. For
+hardware, set `IBM_QUANTUM_API_KEY` and `IBM_QUANTUM_INSTANCE_CRN` as described
+in [session configuration](configuration.md#session-configuration). Choose a
+backend available to your instance, such as `ibm.berlin` or `ibm.aachen`.
 
 ## Sample a kernel
 
@@ -43,17 +48,46 @@ For a backend without a dedicated catalogue entry, select `ibm.default` and set
 [Sampler job](api.md#jobs-and-results). The default 60-second QPU execution
 limit excludes queue time.
 
-CUDA-Q accepts string job options, so you cannot pass IBM's integer
-`max_execution_time` through `job_custom1`. You can pass
-[dynamical decoupling options](api.md#dynamical-decoupling) as JSON with
-`job_custom2='{"enable":true}'` on backends that support them.
+With the standard wheel, use the
+[IBM session and job parameters](configuration.md#reuse-a-session) to set the
+execution limit. In the example above, replace the target selection with
+`set_target(device, job_parameters=parameters)`.
 
-CUDA-Q selects a registered device by ID. To try IBM's local fake backends
-without an account, use the [Qiskit mock](qiskit.md#run-locally) or
-[PennyLane](pennylane.md).
+For [dynamical decoupling](api.md#dynamical-decoupling), use the same helper.
+This example works with both CUDA-Q targets on supported backends.
 
-For a per-request timeout, use MQT Core's
-[session settings](https://mqt.readthedocs.io/projects/core/latest/qdmi/driver.html#set-session-parameters).
-See
-[CUDA-Q in MQT Core](https://mqt.readthedocs.io/projects/core/latest/qdmi/cudaq.html)
-for supported platforms, measurement order, and the native QDMI target.
+```python
+from ibm.qdmi import job_parameters
+
+parameters = job_parameters(dynamical_decoupling={"enable": True})
+set_target("ibm.berlin", job_parameters=parameters)
+```
+
+The native target accepts only string values. It cannot pass IBM's binary
+`max_execution_time` parameter.
+
+## Run locally
+
+With the standard CUDA-Q wheel, you can run the same kernel without an IBM
+account. Keep the definition of `flip` above and replace the target selection
+and sampling calls with the following.
+
+```python
+from ibm.qdmi import open_device
+
+device = open_device(backend_name="fake_manila")
+set_target(device)
+counts = cudaq.sample(flip, shots_count=100)
+print(dict(counts.items()))
+```
+
+The [local simulator](python_package.md#local-simulation) uses the connectivity
+of the fake backend and samples without noise. All 100 shots should give `1`.
+
+## Set a request timeout
+
+Set `request_timeout_ms` when you
+[open the device](configuration.md#reuse-a-session). If you select a device by
+ID, see
+[MQT Core's session settings](https://mqt.readthedocs.io/projects/core/latest/qdmi/cudaq.html#set-session-and-job-parameters)
+for the standard wheel and the native target.

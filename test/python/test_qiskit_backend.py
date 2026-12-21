@@ -305,7 +305,9 @@ def test_session_overrides_and_existing_device(monkeypatch: pytest.MonkeyPatch, 
     IBMBackend(device=device)
     assert initialized.call_args.kwargs["device"] is device
     assert opened.call_count == 1
-    with pytest.raises(ValueError, match="exclusive"):
+    with pytest.raises(ValueError, match="different device ID"):
+        IBMBackend("ibm.berlin", device=device)
+    with pytest.raises(ValueError, match="session"):
         IBMBackend(device=device, api_key="")
 
 
@@ -319,6 +321,7 @@ def test_concrete_catalogue_selection(
     url = runtime.snapshot()["url"]
     backend = IBMBackend(device_id, api_key="synthetic-key", instance_crn=CRN, base_url=url, auth_url=url + "/auth")
     assert backend.device.name() == backend_name
+    assert backend.device_id == device_id
     assert any(f"/backends/{backend_name}/configuration" in path for path, _, _ in runtime.snapshot()["requests"])
 
 
@@ -336,7 +339,7 @@ def test_compiled_zero_output_rejects_whole_batch(runtime: Runtime) -> None:
     backend = open_backend(runtime)
     unmeasured = QuantumCircuit(1)
     unmeasured.x(0)
-    program = serialize_program(unmeasured, target=TargetEnvironment.from_device(backend.device))
+    program = serialize_program(unmeasured, target=backend.target_environment)
     assert not isinstance(program, list)
     measured = QuantumCircuit(1, 1)
     measured.measure(0, 0)
