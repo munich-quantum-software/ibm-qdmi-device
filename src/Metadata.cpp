@@ -122,7 +122,7 @@ void addSites(Operation& operation, const Sites& sites) {
   }
 }
 
-std::string timing(const nlohmann::json& configuration) {
+nlohmann::json timing(const nlohmann::json& configuration) {
   const auto dt = configuration.find("dt");
   if (dt == configuration.end() || !dt->is_number()) {
     return {};
@@ -154,7 +154,7 @@ std::string timing(const nlohmann::json& configuration) {
       result[key] = *value;
     }
   }
-  return result.dump();
+  return result;
 }
 } // namespace
 
@@ -163,7 +163,6 @@ Metadata parseMetadata(const nlohmann::json& configuration,
   Metadata result;
   result.name = configuration.at("backend_name").get<std::string>();
   result.version = configuration.at("backend_version").get<std::string>();
-  result.timing = timing(configuration);
   const auto count = index(configuration.at("n_qubits"));
   if (result.name.empty() || result.version.empty() || count == 0) {
     throw Failure{QDMI_ERROR_FATAL};
@@ -252,6 +251,33 @@ Metadata parseMetadata(const nlohmann::json& configuration,
       }
       result.operations.push_back(std::move(operation));
     }
+  }
+  const auto timingData = timing(configuration);
+  const bool branching = names.contains("if_else");
+  if (!timingData.empty() || branching) {
+    nlohmann::json payload{
+        {"schema", "mqt.payload-capabilities.v1"},
+        {"capabilities", nlohmann::json::array()},
+    };
+    if (!timingData.empty()) {
+      result.timing = timingData.dump();
+      payload["dt"] = timingData.at("dt");
+    }
+    if (branching) {
+      payload["capabilities"].push_back({
+          {"id", "forward-branching"},
+          {
+              "constraints",
+              {
+                  {"max-control-flow-nesting-depth", 1},
+                  {"max-condition-width", 32},
+                  {"requires-register-equality", 1},
+                  {"unitary-only-branches", 1},
+              },
+          },
+      });
+    }
+    result.payloadCapabilities = payload.dump();
   }
   std::set<std::size_t> faultySites;
   std::set<Sites> readoutCalibrations;

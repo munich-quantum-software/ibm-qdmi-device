@@ -69,6 +69,8 @@ releases may include breaking changes.
 
 ### Fixed
 
+- 🐛 Report the IBM sample period to the MQT Core compiler ([#186])
+  ([**@burgholzer**])
 - 🐛 Reject custom execution caps and nondefault simulator options in the Python
   Executor adapter ([#117]) ([**@burgholzer**])
 
@@ -204,6 +206,7 @@ _This is the initial release of the IBM QDMI Device._
 
 <!-- PR links (sorted by PR number in descending order) -->
 
+[#186]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/186
 [#177]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/177
 [#176]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/176
 [#168]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/168
