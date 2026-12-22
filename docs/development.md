@@ -121,7 +121,7 @@ uvx nox -s live-metadata -- both
 ```
 
 The session removes credentials from the wheel build environment. To check an
-already installed wheel with the `test-metadata` dependency group:
+already installed wheel with the `test-base` dependency group:
 
 ```console
 python -m pytest test/python/test_live_metadata.py --run-live --ibm-backend both -n 0 --tb=line --show-capture=no

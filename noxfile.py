@@ -86,7 +86,7 @@ def live_metadata(session: nox.Session) -> None:
             "--python",
             session.virtualenv.location,
             "--group",
-            "test-metadata",
+            "test-base",
             "--reinstall-package",
             "ibm-qdmi",
             str(wheel),
@@ -115,7 +115,7 @@ def integration_tests(session: nox.Session) -> None:
     session.env.update(_OFFLINE_ENV)
     mqt.nox.tests(
         session,
-        groups=["test-metadata"],
+        groups=["test-base"],
         install_args=["--no-editable"],
         pytest_args=["test/integration", "-m", "integration", "-n", "0"],
     )

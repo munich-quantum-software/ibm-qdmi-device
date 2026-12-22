@@ -103,7 +103,7 @@ dev = [
   "qiskit-ibm-runtime>=0.50,<0.53",
 ]
 test = [
-  { include-group = "test-metadata" },
+  { include-group = "test-base" },
   "mqt-core[pennylane2,qiskit]>=4.3.0.dev0",
   "pennylane>=0.45.1,<1; python_version<'3.12' or python_version>='3.15'",
   "pennylane2>=2.0.0b1,<3; python_version>='3.12' and python_version<'3.15'",
@@ -125,7 +125,12 @@ build = [
   "build>=1.2.2",
   "scikit-build-core>=1.1",
 ]
-test-metadata = [ "mqt-core>=4.3.0.dev0", "pytest>=9.1.1", "pytest-cov>=7.1", "pytest-xdist>=3.8" ]
+test-base = [
+  "mqt-core>=4.3.0.dev0",
+  "pytest>=9.1.1",
+  "pytest-cov>=7.1",
+  "pytest-xdist>=3.8",
+]
 typing = [ { include-group = "dev" }, "pennylane>=0.45.1,<1" ]
 
 
@@ -203,12 +208,12 @@ repair-wheel-command = "delvewheel repair -w {dest_dir} {wheel} --namespace-pkg 
 
 [[tool.cibuildwheel.overrides]]
 select = "cp3??-win_arm64"
-before-test = "uv pip install --group test-metadata"
+before-test = "uv pip install --group test-base"
 test-command = "pytest -n 0 test/python/test_init.py"
 
 [[tool.cibuildwheel.overrides]]
 select = "cp3??t-*"
-before-test = "uv pip install --group test-metadata"
+before-test = "uv pip install --group test-base"
 test-command = [
   'python -c "import sys, ibm.qdmi, mqt.core.qdmi; assert not sys._is_gil_enabled()"',
   "pytest -n 0 test/python/test_init.py test/python/test_offline_service.py",

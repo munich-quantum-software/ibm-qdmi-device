@@ -1293,7 +1293,7 @@ test = [
     { name = "pytest-xdist" },
     { name = "qiskit", extra = ["qasm3-import"] },
 ]
-test-metadata = [
+test-base = [
     { name = "mqt-core" },
     { name = "pytest" },
     { name = "pytest-cov" },
@@ -1370,7 +1370,7 @@ test = [
     { name = "pytest-xdist", specifier = ">=3.8" },
     { name = "qiskit", extras = ["qasm3-import"], specifier = ">=2.5" },
 ]
-test-metadata = [
+test-base = [
     { name = "mqt-core", git = "https://github.com/munich-quantum-toolkit/core.git?rev=fa5743216262134ce488baafa1b18565eaa0940c" },
     { name = "pytest", specifier = ">=9.1.1" },
     { name = "pytest-cov", specifier = ">=7.1" },
