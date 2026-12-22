@@ -1220,7 +1220,7 @@ wheels = [
 
 [[package]]
 name = "ibm-qdmi"
-version = "1.2.0.dev0"
+version = "1.2.0"
 source = { editable = "." }
 
 [package.optional-dependencies]
