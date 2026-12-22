@@ -23,9 +23,9 @@ jobs:
       extend-default-filters: |
         {
           "cpp-tests": [".github/workflows/cpp-*.yml", ".github/workflows/live-tests.yml"],
-          "cpp-linter": [".github/workflows/cpp-*.yml", ".github/workflows/live-tests.yml"],
+          "cpp-linter": [".github/workflows/cpp-*.yml"],
           "python-tests": [".github/workflows/live-tests.yml", "test/fixtures/**"],
-          "python-linter": [".github/workflows/live-tests.yml", "test/fixtures/**"]
+          "python-linter": ["test/fixtures/**"]
         }
     permissions:
       pull-requests: read
