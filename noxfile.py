@@ -19,7 +19,7 @@
 # /// script
 # dependencies = [
 #   "nox>=2026.10.20",
-#   "mqt-nox~=1.0.2",
+#   "mqt-nox~=1.1.0",
 # ]
 # ///
 
@@ -113,8 +113,12 @@ def live_metadata(session: nox.Session) -> None:
 def integration_tests(session: nox.Session) -> None:
     """Test the C ABI and loopback transport independently of framework drivers."""
     session.env.update(_OFFLINE_ENV)
-    mqt.nox.utils.install(session, groups=["test-metadata"], install_args=["--no-editable"])
-    mqt.nox.utils.run_pytest(session, pytest_args=["test/integration", "-m", "integration", "-n", "0"])
+    mqt.nox.tests(
+        session,
+        groups=["test-metadata"],
+        install_args=["--no-editable"],
+        pytest_args=["test/integration", "-m", "integration", "-n", "0"],
+    )
 
 
 @nox.session(python="3.14", reuse_venv=True)
