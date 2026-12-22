@@ -12,6 +12,8 @@ releases may include breaking changes.
 
 ### Added
 
+- 🐛 Report the IBM sample period to the MQT Core compiler ([#186])
+  ([**@burgholzer**])
 - 📦 Install CUDA-Q with `ibm-qdmi[cudaq]` or use `ibm-qdmi[mqt-core]` for
   direct QDMI access ([#176]) ([**@burgholzer**])
 - ✨ Support PennyLane 2 alongside PennyLane Classic ([#168])
@@ -198,6 +200,7 @@ _This is the initial release of the IBM QDMI Device._
 
 <!-- PR links (sorted by PR number in descending order) -->
 
+[#186]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/186
 [#176]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/176
 [#168]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/168
 [#152]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/152
