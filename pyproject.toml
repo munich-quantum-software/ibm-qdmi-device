@@ -186,8 +186,8 @@ build = "cp3*"
 skip = [ "*-musllinux_*", "cp314t-*" ]
 archs = "auto64"
 build-frontend = { name = "uv", args = [ "--no-build-isolation-package", "ibm-qdmi" ] }
-before-build = 'uv pip install --project "{package}" --group build'
-before-test = 'uv pip install --group "{project}/pyproject.toml:test"'
+before-build = "uv pip install --group build"
+before-test = "uv pip install --group test"
 test-command = "pytest"
 test-sources = [ "pyproject.toml", "test" ]
 
@@ -203,12 +203,12 @@ repair-wheel-command = "delvewheel repair -w {dest_dir} {wheel} --namespace-pkg 
 
 [[tool.cibuildwheel.overrides]]
 select = "cp3??-win_arm64"
-before-test = 'uv pip install --group "{project}/pyproject.toml:test-metadata"'
+before-test = "uv pip install --group test-metadata"
 test-command = "pytest -n 0 test/python/test_init.py"
 
 [[tool.cibuildwheel.overrides]]
 select = "cp3??t-*"
-before-test = 'uv pip install --group "{project}/pyproject.toml:test-metadata"'
+before-test = "uv pip install --group test-metadata"
 test-command = [
   'python -c "import sys, ibm.qdmi, mqt.core.qdmi; assert not sys._is_gil_enabled()"',
   "pytest -n 0 test/python/test_init.py test/python/test_offline_service.py",
