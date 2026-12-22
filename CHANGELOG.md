@@ -10,21 +10,23 @@ releases may include breaking changes.
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-22
+
 ### Added
 
-- 🐛 Report the IBM sample period to the MQT Core compiler ([#186])
-  ([**@burgholzer**])
-- 📦 Install CUDA-Q with `ibm-qdmi[cudaq]` or use `ibm-qdmi[mqt-core]` for
-  direct QDMI access ([#176]) ([**@burgholzer**])
+- 📦 Add the `cudaq` extra for CUDA-Q and the `mqt-core` extra for direct QDMI
+  access ([#176]) ([**@burgholzer**])
 - ✨ Support PennyLane 2 alongside PennyLane Classic ([#168])
   ([**@burgholzer**])
-- ✨ Expose typed IBM QDMI aliases, `open_device` and `job_parameters`. Use
-  `max_execution_time` and `dynamical_decoupling` in Qiskit and in place of
-  PennyLane's raw `job_parameters` mapping ([#151]) ([**@marcelwa**])
+- ✨ Expose typed aliases for custom QDMI values in Python. Use `open_device`
+  and `job_parameters` to configure sessions and jobs. Pass `max_execution_time`
+  and `dynamical_decoupling` directly in Qiskit ([#151]) ([**@marcelwa**])
 - 📦 Ship installable C++ archives for Linux, macOS, and Windows with GitHub
   Releases ([#138]) ([**@marcelwa**], [**@denialhaag**])
 - ✨ Report full connectivity and operation applicability through standard QDMI
   properties ([#148]) ([**@burgholzer**])
+- 🧪 Run the shared QDMI device conformance tests with an offline fixture
+  ([#84]) ([**@marcelwa**], [**@burgholzer**])
 - ✨ Expose native delays and femtosecond calibration through QDMI. The Qiskit
   target supplies timing for Executor Sampler and Estimator dynamical
   decoupling. Submit scheduled circuits with literal delays through
@@ -41,19 +43,20 @@ releases may include breaking changes.
 - 💥 Reject conflicting device IDs and session settings when reusing an open
   device in Qiskit or PennyLane. Pass only `device=` to keep its settings
   ([#176]) ([**@burgholzer**])
-- 💥 Replace the custom IBM backend selector with the standard QDMI `BACKEND`
-  session parameter ([#152]) ([**@marcelwa**], [**@burgholzer**])
+- 💥 Select the backend with the standard QDMI `BACKEND` session parameter
+  instead of the custom selector ([#152]) ([**@marcelwa**], [**@burgholzer**])
+- 💥 In PennyLane, pass `max_execution_time` and `dynamical_decoupling` in place
+  of the raw `job_parameters` mapping ([#151]) ([**@marcelwa**])
 - ♻️ Return zero for unwritten OpenQASM output bits in the local mock with MQT
   Core 4.3 ([#151]) ([**@marcelwa**])
-- ♻️ Set HTTP request timeouts with the standard QDMI session parameter in
-  binary milliseconds ([#150]) ([**@burgholzer**])
-- ⬆️ Require MQT Core 4.3 or later for the Qiskit and PennyLane adapters
-  ([#142]) ([**@burgholzer**])
+- 💥 Set HTTP request timeouts in milliseconds. Use
+  `QDMI_DEVICE_SESSION_PARAMETER_REQUESTTIMEOUT` with a `uint64_t` in C or
+  `request_timeout_ms` in Python ([#150]) ([**@burgholzer**])
+- ⬆️ Require MQT Core 4.3.0 or later for the Python integrations ([#142])
+  ([**@burgholzer**])
 - 💥 Replace operation `CUSTOM2` with `QDMI_OPERATION_PROPERTY_PARAMETERDOMAIN`
   for fractional RZZ angles ([#142]) ([**@burgholzer**])
-- 🧪 Run shared QDMI device conformance tests with the offline fixture ([#84])
-  ([**@marcelwa**], [**@burgholzer**])
-- ⬆️ Update [munich-quantum-toolkit/workflows] to `v3.0.0` ([#139])
+- ⬆️ Update [munich-quantum-toolkit/workflows] to `v3.1.1` ([#139], [#177])
   ([**@denialhaag**])
 - ⬆️ Support Qiskit IBM Runtime 0.50, 0.51, and 0.52 with the `executor` and
   `mock` extras. Local execution validates bound circuits against the selected
@@ -61,10 +64,13 @@ releases may include breaking changes.
 - ⚡ Reduce submission overhead for scheduled Executor circuits and skip
   downloading program inputs when polling job status. Local sampling decodes
   each distinct outcome once across repeated shots ([#126]) ([**@burgholzer**])
-- ⬆️ Require CMake 3.28 or newer for source builds ([#128]) ([**@denialhaag**])
+- ⬆️ Require CMake 3.28 or newer for source builds ([#128])
+  ([**@denialhaag**])
 
 ### Fixed
 
+- 🐛 Report the IBM sample period to the MQT Core compiler ([#186])
+  ([**@burgholzer**])
 - 🐛 Reject custom execution caps and nondefault simulator options in the Python
   Executor adapter ([#117]) ([**@burgholzer**])
 
@@ -201,6 +207,7 @@ _This is the initial release of the IBM QDMI Device._
 <!-- PR links (sorted by PR number in descending order) -->
 
 [#186]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/186
+[#177]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/177
 [#176]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/176
 [#168]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/168
 [#152]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/152
@@ -235,7 +242,8 @@ _This is the initial release of the IBM QDMI Device._
 
 <!-- Version links -->
 
-[unreleased]: https://github.com/munich-quantum-software/ibm-qdmi-device/compare/v1.1.1...HEAD
+[unreleased]: https://github.com/munich-quantum-software/ibm-qdmi-device/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/munich-quantum-software/ibm-qdmi-device/releases/tag/v1.2.0
 [1.1.1]: https://github.com/munich-quantum-software/ibm-qdmi-device/releases/tag/v1.1.1
 [1.1.0]: https://github.com/munich-quantum-software/ibm-qdmi-device/releases/tag/v1.1.0
 [1.0.0]: https://github.com/munich-quantum-software/ibm-qdmi-device/releases/tag/v1.0.0

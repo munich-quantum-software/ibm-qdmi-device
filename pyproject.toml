@@ -22,7 +22,7 @@ requires = [ "scikit-build-core>=1.1" ]
 
 [project]
 name = "ibm-qdmi"
-version = "1.2.0.dev0"
+version = "1.2.0"
 import-names = [ "ibm.qdmi" ]
 import-namespaces = [ "ibm" ]
 description = "IBM quantum execution through QDMI, Qiskit, and PennyLane"
@@ -60,17 +60,17 @@ name = "Lukas Burgholzer"
 email = "lukas@mq.sc"
 
 [project.optional-dependencies]
-cudaq = [ "mqt-core[cudaq]>=4.3.0.dev0" ]
-mqt-core = [ "mqt-core>=4.3.0.dev0" ]
+cudaq = [ "mqt-core[cudaq]>=4.3" ]
+mqt-core = [ "mqt-core>=4.3" ]
 executor = [ "ibm-qdmi[qiskit]", "qiskit-ibm-runtime>=0.50,<0.53" ]
 mock = [ "ibm-qdmi[executor]" ]
 pennylane = [
-  "mqt-core[pennylane]>=4.3.0.dev0",
+  "mqt-core[pennylane]>=4.3",
 ]
 pennylane2 = [
-  "mqt-core[pennylane2]>=4.3.0.dev0",
+  "mqt-core[pennylane2]>=4.3",
 ]
-qiskit = [ "mqt-core[qiskit]>=4.3.0.dev0", "qiskit>=2.5" ]
+qiskit = [ "mqt-core[qiskit]>=4.3", "qiskit>=2.5" ]
 
 [project.urls]
 Documentation = "https://ibm-qdmi-device.readthedocs.io/latest/"
@@ -104,7 +104,7 @@ dev = [
 ]
 test = [
   { include-group = "test-base" },
-  "mqt-core[pennylane2,qiskit]>=4.3.0.dev0",
+  "mqt-core[pennylane2,qiskit]>=4.3",
   "pennylane>=0.45.1,<1; python_version<'3.12' or python_version>='3.15'",
   "pennylane2>=2.0.0b1,<3; python_version>='3.12' and python_version<'3.15'",
   "qiskit[qasm3-import]>=2.5",
@@ -112,7 +112,7 @@ test = [
 docs = [
   "cmake>=3.28",
   "furo>=2025.12.19",
-  "mqt-core[pennylane2,qiskit]>=4.3.0.dev0",
+  "mqt-core[pennylane2,qiskit]>=4.3",
   "myst-nb>=1.4",
   "qiskit>=2.5",
   "qiskit-ibm-runtime>=0.50,<0.53",
@@ -126,7 +126,7 @@ build = [
   "scikit-build-core>=1.1",
 ]
 test-base = [
-  "mqt-core>=4.3.0.dev0",
+  "mqt-core>=4.3",
   "pytest>=9.1.1",
   "pytest-cov>=7.1",
   "pytest-xdist>=3.8",
@@ -181,9 +181,6 @@ cache-keys = [
   { file = "CMakeLists.txt" },
   { file = "cmake/**/*" },
 ]
-
-[tool.uv.sources]
-mqt-core = { git = "https://github.com/munich-quantum-toolkit/core.git", rev = "fa5743216262134ce488baafa1b18565eaa0940c" }
 
 
 [tool.cibuildwheel]
