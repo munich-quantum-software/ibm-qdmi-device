@@ -19,15 +19,43 @@
 
 from __future__ import annotations
 
+import json
+from typing import TYPE_CHECKING
+
 import pytest
 from metadata_checks import BACKENDS
 
+if TYPE_CHECKING:
+    from pathlib import Path
+
 pytest_plugins = ["offline_service"]
+
+
+@pytest.fixture
+def simulator_storage_file(tmp_path: Path) -> Path:
+    """Snapshot synthetic credentials for the local S3 test service.
+
+    Returns:
+        A private configuration file inside the test's temporary directory.
+    """
+    path = tmp_path / "storage.json"
+    path.write_text(
+        json.dumps({
+            "endpoint": "http://127.0.0.1:9000",
+            "bucket": "qdmi-e2e",
+            "region": "us-east-1",
+            "access_key": "synthetic-access",
+            "secret_key": "synthetic-secret",
+        }),
+        encoding="utf-8",
+    )
+    return path
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:
     """Register the live test controls without reading credentials."""
     parser.addoption("--native-library", default=None, help="Instrumented library for offline ABI integration tests")
+    parser.addoption("--run-simulator", action="store_true", help="Run the local Quantum System and Moto checks")
     parser.addoption("--run-live", action="store_true", help="Authorize metadata-only IBM requests")
     parser.addoption("--run-quantum", action="store_true", help="Authorize bounded IBM quantum execution")
     parser.addoption("--ibm-backend", default="both", help="both, ibm_berlin, or ibm_aachen")
@@ -55,8 +83,10 @@ def pytest_configure(config: pytest.Config) -> None:
 
 
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
-    """Skip live tests unless the invocation explicitly enables them."""
+    """Skip external-service tests unless the invocation explicitly enables them."""
     for item in items:
+        if item.get_closest_marker("simulator") and not config.getoption("run_simulator"):
+            item.add_marker(pytest.mark.skip(reason="simulator access requires --run-simulator"))
         for marker, option in (("live", "run_live"), ("quantum", "run_quantum")):
             if item.get_closest_marker(marker) is None:
                 continue
