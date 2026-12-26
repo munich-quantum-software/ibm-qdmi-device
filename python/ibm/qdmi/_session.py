@@ -37,6 +37,8 @@ class SessionOptions(TypedDict, total=False):
     base_url: str | None
     auth_url: str | None
     request_timeout_ms: int | None
+    access_mode: str | None
+    storage_config: str | os.PathLike[str] | None
 
 
 def open_device(
@@ -48,6 +50,8 @@ def open_device(
     base_url: str | None = None,
     auth_url: str | None = None,
     request_timeout_ms: int | None = None,
+    access_mode: str | None = None,
+    storage_config: str | os.PathLike[str] | None = None,
 ) -> Device:
     """Open an IBM device session through MQT Core.
 
@@ -60,6 +64,8 @@ def open_device(
         base_url: Trusted IBM Quantum API endpoint.
         auth_url: Trusted IBM Cloud IAM endpoint.
         request_timeout_ms: Timeout in milliseconds for each HTTP request.
+        access_mode: Either cloud (default) or quantum-system.
+        storage_config: Path to the Quantum System storage configuration file.
 
     Returns:
         The selected IBM device.
@@ -68,16 +74,22 @@ def open_device(
 
     from .constants import SessionParameter  # ruff: ignore[import-outside-top-level] - MQT Core is optional.
 
-    selected = backend_name
-    if selected is None and device_id == IBM_QDMI_DEVICE_ID:
-        selected = os.getenv("IBM_QUANTUM_BACKEND")
-    remote = any(value is not None for value in (api_key, instance_crn, base_url, auth_url))
-    if selected is not None and selected.startswith("fake_") and not remote:
-        from .mock import connection  # ruff: ignore[import-outside-top-level]
+    options = {
+        SessionParameter.INSTANCE_CRN: instance_crn,
+        SessionParameter.ACCESS_MODE: access_mode,
+        SessionParameter.STORAGE_CONFIG: os.fspath(storage_config) if storage_config is not None else None,
+    }
+    custom = {key: value for key, value in options.items() if value is not None}
+    if not custom and api_key is None and base_url is None and auth_url is None:
+        selected = backend_name
+        if selected is None and device_id == IBM_QDMI_DEVICE_ID:
+            selected = os.getenv("IBM_QUANTUM_BACKEND")
+        if selected is not None and selected.startswith("fake_"):
+            from .mock import connection  # ruff: ignore[import-outside-top-level]
 
-        parameters = connection(selected)
-        parameters["request_timeout_ms"] = request_timeout_ms
-        return builtin_driver.open_device(device_id, **parameters)
+            parameters = connection(selected)
+            parameters["request_timeout_ms"] = request_timeout_ms
+            return builtin_driver.open_device(device_id, **parameters)
     return builtin_driver.open_device(
         device_id,
         token=api_key,
@@ -85,7 +97,7 @@ def open_device(
         auth_url=auth_url,
         request_timeout_ms=request_timeout_ms,
         backend=backend_name,
-        custom_parameters=None if instance_crn is None else {SessionParameter.INSTANCE_CRN: instance_crn},
+        custom_parameters=custom or None,
     )
 
 
