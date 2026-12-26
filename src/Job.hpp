@@ -81,6 +81,7 @@ public:
   QDMI_Job_Status status = QDMI_JOB_STATUS_CREATED;
 
 private:
+  nlohmann::json fetchResults();
   [[nodiscard]] nlohmann::json samplerParams() const;
   Auth* auth;
   std::string backend;

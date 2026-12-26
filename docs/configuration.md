@@ -1,5 +1,7 @@
 # Configuration
 
+For on-premises deployments, see [Quantum System](api.md#quantum-system-api).
+
 Set `IBM_QUANTUM_API_KEY` to your IBM Cloud API key and
 `IBM_QUANTUM_INSTANCE_CRN` to the cloud resource name of your IBM Quantum
 instance. Choose a [backend](device_catalog.md) available to that instance. To
@@ -78,7 +80,7 @@ whitespace is preserved. Files are read during initialization. Unreadable files
 return `QDMI_ERROR_PERMISSIONDENIED`; malformed content or an empty path returns
 `QDMI_ERROR_INVALIDARGUMENT`. Saved Qiskit accounts are not read.
 
-The API key is exchanged at IAM. Backend requests use the resulting bearer
+The API key is exchanged at IAM. Cloud API requests use the resulting bearer
 token, `Service-CRN`, and `IBM-API-Version: 2026-04-15`. Tokens and their expiry
 belong to individual sessions. Refresh occurs before expiry and once after an
 HTTP 401; the authenticated GET is retried once. GET requests retry temporary

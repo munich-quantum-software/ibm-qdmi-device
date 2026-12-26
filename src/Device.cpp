@@ -64,9 +64,8 @@ struct IBM_QDMI_Device_Session_impl_d {
 struct IBM_QDMI_Device_Job_impl_d {
   explicit IBM_QDMI_Device_Job_impl_d(
       std::shared_ptr<IBM_QDMI_Device_Session_impl_d> owner)
-      : session(std::move(owner)),
-        job(*session->auth, session->configuration.backend,
-            session->metadata.sites.size()) {}
+      : session(std::move(owner)), job(*session->auth, session->metadata.name,
+                                       session->metadata.sites.size()) {}
   std::timed_mutex mutex;
   std::shared_ptr<IBM_QDMI_Device_Session_impl_d> session;
   ibm::Job job;
@@ -201,10 +200,6 @@ std::string readString(std::size_t size, const void* value) {
   require(std::memchr(text, '\0', size - 1) == nullptr);
   return {text, size - 1};
 }
-std::string resource(const IBM_QDMI_Device_Session_impl_d& session,
-                     const std::string& suffix) {
-  return "/v1/backends/" + session.configuration.backend + "/" + suffix;
-}
 // The parser validates and deduplicates ordered pairs before counting them.
 bool coversAllPairs(std::size_t sites, std::size_t pairs) {
   return sites <= 1 || pairs / sites == sites - 1;
@@ -287,8 +282,18 @@ int IBM_QDMI_device_session_set_parameter(
       destination = &session->configuration.baseUrl;
       break;
     case QDMI_DEVICE_SESSION_PARAMETER_AUTHURL:
-      destination = &session->configuration.authUrl;
+      if (value != nullptr) {
+        session->configuration.authUrl = readString(size, value);
+      }
+      return QDMI_SUCCESS;
+    case IBM_QDMI_DEVICE_SESSION_PARAMETER_ACCESS_MODE:
+      destination = &session->configuration.accessMode;
       break;
+    case IBM_QDMI_DEVICE_SESSION_PARAMETER_STORAGE_CONFIG:
+      if (value != nullptr) {
+        session->configuration.storageFile = readString(size, value);
+      }
+      return QDMI_SUCCESS;
     case QDMI_DEVICE_SESSION_PARAMETER_BACKEND:
       destination = &session->configuration.backend;
       configured = &session->configuration.backendConfigured;
@@ -323,8 +328,9 @@ int IBM_QDMI_device_session_init(IBM_QDMI_Device_Session handle) {
     const std::scoped_lock lock(session->mutex);
     require(!session->auth, QDMI_ERROR_BADSTATE);
     auto configuration = ibm::resolve(session->configuration);
-    auto auth = std::make_unique<ibm::Auth>(configuration);
-    const auto path = "/v1/backends/" + configuration.backend + "/";
+    const auto backend = configuration.backend;
+    auto auth = std::make_unique<ibm::Auth>(std::move(configuration));
+    const auto path = "/v1/backends/" + backend + "/";
     const auto config =
         nlohmann::json::parse(auth->get(path + "configuration"));
     auto properties = nlohmann::json::object();
@@ -335,8 +341,9 @@ int IBM_QDMI_device_session_init(IBM_QDMI_Device_Session handle) {
         throw;
       }
     }
-    auto metadata = ibm::parseMetadata(config, properties);
-    require(metadata.name == configuration.backend, QDMI_ERROR_FATAL);
+    auto metadata =
+        ibm::parseMetadata(config, properties, auth->quantumSystem());
+    require(metadata.name == backend, QDMI_ERROR_FATAL);
     std::vector<std::unique_ptr<IBM_QDMI_Site_impl_d>> sites;
     std::vector<std::unique_ptr<IBM_QDMI_Operation_impl_d>> operations;
     sites.reserve(metadata.sites.size());
@@ -347,7 +354,7 @@ int IBM_QDMI_device_session_init(IBM_QDMI_Device_Session handle) {
     for (std::size_t i = 0; i < metadata.operations.size(); ++i) {
       operations.push_back(std::make_unique<IBM_QDMI_Operation_impl_d>(i));
     }
-    session->configuration = std::move(configuration);
+    session->configuration = {};
     session->metadata = std::move(metadata);
     session->sites = std::move(sites);
     session->operations = std::move(operations);
@@ -376,14 +383,17 @@ int IBM_QDMI_device_session_query_device_property(
         return QDMI_ERROR_NOTSUPPORTED;
       }
       return copyString(metadata.timing, size, value, sizeRet);
-    case QDMI_DEVICE_PROPERTY_SUPPORTEDPROGRAMFORMATS:
-      return copyList(
-          std::vector{
-              QDMI_PROGRAM_FORMAT_QASM3,
-              QDMI_PROGRAM_FORMAT_QPY,
-              IBM_QDMI_PROGRAM_FORMAT_EXECUTOR,
-          },
-          size, value, sizeRet);
+    case QDMI_DEVICE_PROPERTY_SUPPORTEDPROGRAMFORMATS: {
+      static constexpr std::array FORMATS{
+          QDMI_PROGRAM_FORMAT_QASM3,
+          QDMI_PROGRAM_FORMAT_QPY,
+          IBM_QDMI_PROGRAM_FORMAT_EXECUTOR,
+      };
+      const auto formats = std::span{FORMATS}.first(
+          session->auth->quantumSystem() ? 2 : FORMATS.size());
+      return copyBytes(formats.data(), formats.size_bytes(), size, value,
+                       sizeRet);
+    }
     case QDMI_DEVICE_PROPERTY_CUSTOM3:
       if (metadata.payloadCapabilities.empty()) {
         return QDMI_ERROR_NOTSUPPORTED;
@@ -425,10 +435,22 @@ int IBM_QDMI_device_session_query_device_property(
     case QDMI_DEVICE_PROPERTY_STATUS:
     case QDMI_DEVICE_PROPERTY_QUEUELENGTH: {
       auto* auth = session->auth.get();
-      const auto path = resource(*session, "status");
+      const bool system = auth->quantumSystem();
+      require(!system || property != QDMI_DEVICE_PROPERTY_QUEUELENGTH,
+              QDMI_ERROR_NOTSUPPORTED);
+      const auto path =
+          "/v1/backends/" + metadata.name + (system ? "" : "/status");
       lock.unlock();
-      const auto status =
-          ibm::parseStatus(nlohmann::json::parse(auth->get(path)));
+      const auto data = nlohmann::json::parse(auth->get(path));
+      if (system) {
+        const auto state = data.at("status").get<std::string>();
+        require(state == "online" || state == "offline" || state == "paused",
+                QDMI_ERROR_NOTSUPPORTED);
+        const auto status = state == "online" ? QDMI_DEVICE_STATUS_IDLE
+                                              : QDMI_DEVICE_STATUS_OFFLINE;
+        return copyValue(status, size, value, sizeRet);
+      }
+      const auto status = ibm::parseStatus(data);
       if (property == QDMI_DEVICE_PROPERTY_QUEUELENGTH) {
         return copyValue(status.queue, size, value, sizeRet);
       }

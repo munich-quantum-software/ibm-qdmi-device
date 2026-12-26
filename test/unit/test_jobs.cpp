@@ -17,6 +17,7 @@
  * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
  */
 
+#include "ibm-qdmi-device/constants.h"
 #include "ibm_qdmi/constants.h"
 
 #include "Auth.hpp"
@@ -28,8 +29,11 @@
 #include "nlohmann/json.hpp"
 #include "nlohmann/json_fwd.hpp"
 
+#include <array>
 #include <chrono>
 #include <cstddef>
+#include <cstdint>
+#include <functional>
 #include <limits>
 #include <string>
 #include <utility>
@@ -129,6 +133,73 @@ ibm::Configuration configuration() {
       .baseUrl = "http://127.0.0.1:1",
   };
 }
+ibm::Configuration systemConfiguration() {
+  auto config = configuration();
+  config.accessMode = "quantum-system";
+  config.storage = ibm::StorageConfiguration{
+      .endpoint = "http://127.0.0.1:9000",
+      .bucket = "synthetic",
+      .region = "us-east-1",
+      .accessKey = "synthetic-access",
+      .secretKey = "synthetic-secret",
+  };
+  return config;
+}
+struct SystemService {
+  nlohmann::json input;
+  nlohmann::json submitted;
+  int submissions = 0;
+  int uploads = 0;
+  int cancellations = 0;
+  ibm::Response submission{.status = 204};
+  int cancelStatus = 204;
+  std::string status = "Completed";
+  ibm::Response operator()(const ibm::Request& request) {
+    if (request.url.starts_with("http://127.0.0.1:9000/")) {
+      EXPECT_FALSE(request.headers.contains("Authorization"));
+      EXPECT_FALSE(request.headers.contains("Service-CRN"));
+      EXPECT_NE(request.url.find("X-Amz-Signature="), std::string::npos);
+      if (request.put) {
+        ++uploads;
+        input = nlohmann::json::parse(request.body);
+        return ibm::Response{.status = 200};
+      }
+      return ibm::Response{
+          .status = 200,
+          .body = request.url.find("/input_") != std::string::npos
+                      ? input.dump()
+                      : results().dump(),
+      };
+    }
+    if (!request.form.empty()) {
+      return ibm::Response{
+          .status = 200,
+          .body = R"({"access_token":"synthetic","expires_in":3600})",
+      };
+    }
+    EXPECT_TRUE(request.headers.contains("Authorization"));
+    if (request.url.ends_with("/cancel")) {
+      ++cancellations;
+      return {.status = cancelStatus};
+    }
+    if (request.post) {
+      ++submissions;
+      submitted = nlohmann::json::parse(request.body);
+      return submission;
+    }
+    return ibm::Response{
+        .status = 200,
+        .body =
+            nlohmann::json{
+                {"id", submitted.at("id")},
+                {"backend", "ibm_test"},
+                {"program_id", "sampler"},
+                {"status", status},
+            }
+                .dump(),
+    };
+  }
+};
 void configure(ibm::Job& job) {
   job.setPrograms(QDMI_PROGRAM_FORMAT_QASM3, {PROGRAM});
   job.shots = 3;
@@ -141,6 +212,28 @@ TEST(Results, PreservesShotsAndClassicalBitOrder) {
   EXPECT_EQ(decoded.shots, "101,000,101");
   EXPECT_EQ(decoded.keys, "000,101");
   EXPECT_EQ(decoded.counts, (std::vector<std::size_t>{1, 2}));
+}
+TEST(QuantumSystem, StorageSubmissionRetrievalAndCredentialIsolation) {
+  SystemService service;
+  ibm::Auth auth(systemConfiguration(), std::ref(service));
+  ibm::Job job(auth, "ibm_test", 2);
+  fails([&] { job.checkProgramSupport(IBM_QDMI_PROGRAM_FORMAT_EXECUTOR, 1); },
+        QDMI_ERROR_NOTSUPPORTED);
+  job.checkProgramSupport(QDMI_PROGRAM_FORMAT_QPY, 1);
+  configure(job);
+  job.submit();
+  EXPECT_EQ(service.submitted.at("id"), job.id);
+  EXPECT_EQ(service.submitted.at("timeout_secs"), 60);
+  EXPECT_FALSE(service.submitted.contains("params"));
+  EXPECT_EQ(service.input.at("pubs").size(), 1);
+  EXPECT_EQ(job.results(0).shots, "101,000,101");
+  ibm::Job restored(auth, "ibm_test", 2);
+  restored.retrieve(job.id);
+  EXPECT_EQ(restored.programs, job.programs);
+  EXPECT_EQ(restored.results(0).shots, job.results(0).shots);
+  fails([&] { job.submit(); }, QDMI_ERROR_BADSTATE);
+  EXPECT_EQ(service.submissions, 1);
+  EXPECT_EQ(service.uploads, 1);
 }
 
 TEST(QuantumSystem, SignsClientAndServiceEndpointsWithoutLeakingSecrets) {
@@ -182,6 +275,168 @@ TEST(QuantumSystem, SignsClientAndServiceEndpointsWithoutLeakingSecrets) {
   }
 }
 
+TEST(QuantumSystem, ExpiredStorageDeadlineSkipsSigning) {
+  auto config = configuration();
+  config.storage.emplace();
+  ibm::Auth auth(config, [](const ibm::Request&) {
+    ADD_FAILURE() << "Expired storage request reached transport";
+    return ibm::Response{};
+  });
+  fails(
+      [&] {
+        (void)auth.storageGet("input_id.json",
+                              std::chrono::steady_clock::time_point::min());
+      },
+      QDMI_ERROR_TIMEOUT);
+}
+
+TEST(QuantumSystem, StorageRetriesShareDeadlineWithoutRefreshingIAM) {
+  auto now = std::chrono::steady_clock::now();
+  int reads = 0;
+  ibm::Auth auth(
+      systemConfiguration(),
+      [&](const ibm::Request& request) {
+        EXPECT_TRUE(request.headers.empty());
+        EXPECT_TRUE(request.form.empty());
+        EXPECT_EQ(request.timeout,
+                  std::chrono::milliseconds(reads == 0 ? 150 : 50));
+        return ibm::Response{.status = ++reads == 1 ? 503 : 401};
+      },
+      [&] { return now; }, [&](auto deadline) { now = deadline; });
+  fails(
+      [&] {
+        (void)auth.storageGet("input_id.json",
+                              now + std::chrono::milliseconds{150});
+      },
+      QDMI_ERROR_PERMISSIONDENIED);
+  EXPECT_EQ(reads, 2);
+}
+
+TEST(QuantumSystem, PreSubmissionFailureLeavesNoId) {
+  enum class Stage : std::uint8_t { Authentication, Upload, Refresh };
+  for (const auto stage :
+       {Stage::Authentication, Stage::Upload, Stage::Refresh}) {
+    int uploads = 0;
+    int tokenRequests = 0;
+    auto now = std::chrono::steady_clock::now();
+    ibm::Auth auth(
+        systemConfiguration(),
+        [&](const ibm::Request& request) {
+          if (request.url.starts_with("http://127.0.0.1:9000/")) {
+            ++uploads;
+            EXPECT_TRUE(request.put);
+            now += std::chrono::hours{2};
+            return ibm::Response{.status = stage == Stage::Upload ? 403 : 200};
+          }
+          ++tokenRequests;
+          EXPECT_FALSE(request.form.empty());
+          if (stage == Stage::Authentication || tokenRequests > 1) {
+            return ibm::Response{.status = 400};
+          }
+          return ibm::Response{
+              .status = 200,
+              .body = R"({"access_token":"synthetic","expires_in":3600})",
+          };
+        },
+        [&] { return now; });
+    ibm::Job job(auth, "ibm_test", 2);
+    configure(job);
+    fails([&] { job.submit(); }, QDMI_ERROR_PERMISSIONDENIED);
+    fails([&] { job.submit(); }, QDMI_ERROR_BADSTATE);
+    EXPECT_EQ(uploads, stage == Stage::Authentication ? 0 : 1);
+    EXPECT_EQ(tokenRequests, stage == Stage::Refresh ? 2 : 1);
+    EXPECT_TRUE(job.id.empty());
+    EXPECT_EQ(job.check(), QDMI_JOB_STATUS_FAILED);
+  }
+}
+
+TEST(QuantumSystem, RejectsExecutorRetrievalBeforeStorageAccess) {
+  auto config = configuration();
+  config.accessMode = "quantum-system";
+  ibm::Auth auth(config, [](const ibm::Request& request) {
+    EXPECT_FALSE(request.url.starts_with("http://127.0.0.1:9000/"));
+    if (!request.form.empty()) {
+      return ibm::Response{
+          .status = 200,
+          .body = R"({"access_token":"synthetic","expires_in":3600})",
+      };
+    }
+    return ibm::Response{
+        .status = 200,
+        .body =
+            R"({"id":"synthetic-job","backend":"ibm_test","program_id":"executor"})",
+    };
+  });
+  ibm::Job job(auth, "ibm_test", 2);
+  fails([&] { job.retrieve("synthetic-job"); }, QDMI_ERROR_NOTSUPPORTED);
+}
+
+TEST(QuantumSystem, CancellationAndCompletionRaceUseTopLevelStatus) {
+  for (const bool completed : {false, true}) {
+    SystemService service;
+    service.cancelStatus = completed ? 409 : 204;
+    ibm::Auth auth(systemConfiguration(), std::ref(service));
+    ibm::Job job(auth, "ibm_test", 2);
+    configure(job);
+    job.submit();
+    if (completed) {
+      fails([&] { job.cancel(); }, QDMI_ERROR_INVALIDARGUMENT);
+      EXPECT_EQ(job.check(), QDMI_JOB_STATUS_DONE);
+    } else {
+      job.cancel();
+      EXPECT_EQ(job.check(), QDMI_JOB_STATUS_CANCELED);
+      job.cancel();
+    }
+  }
+}
+
+TEST(QuantumSystem, OnlyAmbiguousSubmissionRemainsCheckableWithoutRetry) {
+  struct Outcome {
+    ibm::Response response;
+    int error = QDMI_ERROR_FATAL;
+    bool retainsId = false;
+  };
+  const std::array outcomes{
+      Outcome{
+          .response = {.timedOut = true},
+          .error = QDMI_ERROR_TIMEOUT,
+          .retainsId = true,
+      },
+      Outcome{.response = {.status = 502}, .retainsId = true},
+      Outcome{.response = {.status = 200}, .retainsId = true},
+      Outcome{
+          .response = {.status = 401},
+          .error = QDMI_ERROR_PERMISSIONDENIED,
+      },
+      Outcome{.response = {.failed = true, .failedBeforeSending = true}},
+  };
+  for (const auto& [response, error, retainsId] : outcomes) {
+    SystemService service;
+    service.submission = response;
+    service.status = "Running";
+    ibm::Auth auth(systemConfiguration(), std::ref(service));
+    ibm::Job job(auth, "ibm_test", 2);
+    configure(job);
+    fails([&] { job.submit(); }, error);
+    fails([&] { job.submit(); }, QDMI_ERROR_BADSTATE);
+    const auto id = service.submitted.at("id").get<std::string>();
+    EXPECT_FALSE(id.empty());
+    EXPECT_EQ(service.submissions, 1);
+    if (retainsId) {
+      EXPECT_EQ(job.id, id);
+      EXPECT_EQ(job.check(), QDMI_JOB_STATUS_RUNNING);
+      job.cancel();
+      EXPECT_EQ(job.check(), QDMI_JOB_STATUS_CANCELED);
+      EXPECT_EQ(service.cancellations, 1);
+    } else {
+      EXPECT_TRUE(job.id.empty());
+      EXPECT_EQ(job.check(), QDMI_JOB_STATUS_FAILED);
+      fails([&] { job.cancel(); }, QDMI_ERROR_BADSTATE);
+      EXPECT_EQ(service.cancellations, 0);
+    }
+  }
+}
+
 TEST(Job, RejectsExcessiveRetrievedExecutionsBeforeDecodingQpy) {
   Service service;
   ibm::Auth auth(configuration(),
@@ -202,6 +457,15 @@ TEST(Job, RejectsExcessiveRetrievedExecutionsBeforeDecodingQpy) {
   EXPECT_TRUE(job.programs.empty());
   EXPECT_TRUE(job.id.empty());
 }
+TEST(Results, DecodesPaddedHexAcrossRegisterBoundaries) {
+  auto data = results()["results"][0];
+  data["data"]["z"] = {{"samples", {"0x01F", "0x0", "0xa"}}};
+  const auto decoded = ibm::decodeResults(
+      data, {{.name = "z", .width = 5}, {.name = "a", .width = 1}}, 3);
+  EXPECT_EQ(decoded.shots, "111111,000000,101010");
+  EXPECT_EQ(decoded.keys, "000000,101010,111111");
+}
+
 TEST(Results, RejectsWrongWidthsCountsAndSamples) {
   for (const auto* sample : {"0x4", "0xg", "0x", "10", "-1"}) {
     auto data = results();
