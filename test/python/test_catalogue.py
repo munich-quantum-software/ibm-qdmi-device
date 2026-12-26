@@ -45,6 +45,32 @@ if TYPE_CHECKING:
     from offline_service import Service
 
 
+def test_quantum_system_session(service: Service, tmp_path: Path) -> None:
+    """Open the native device through the shared session options."""
+    storage = tmp_path / "storage.json"
+    storage.write_text(
+        json.dumps({
+            "endpoint": service.url,
+            "bucket": "synthetic",
+            "region": "us-east-1",
+            "access_key": "synthetic",
+            "secret_key": "synthetic",
+        }),
+        encoding="utf-8",
+    )
+    device = qdmi.open_device(
+        backend_name="ibm_test",
+        api_key="synthetic-key",
+        instance_crn="local",
+        base_url=service.url,
+        auth_url=service.url + "/auth",
+        access_mode="quantum-system",
+        storage_config=str(storage),
+        request_timeout_ms=5000,
+    )
+    assert device.name() == "ibm_test"
+
+
 def test_adapter_credential_precedence(service: Service, tmp_path: Path) -> None:
     """Direct QDMI and both adapters share native credential precedence."""
     configure(service)

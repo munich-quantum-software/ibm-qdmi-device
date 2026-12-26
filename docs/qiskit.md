@@ -54,6 +54,11 @@ In both cases, `backend.device_id` identifies the open device. With the
 [Executor extra](#optional-executor-primitive), call `backend.executor()` to run
 a quantum program.
 
+For [Quantum System](api.md#quantum-system-api), pass
+`access_mode="quantum-system"` and `storage_config` to `IBMBackend` or
+PennyLane's `IBMDevice`. Set `backend_name`, `api_key`, `instance_crn`,
+`base_url` and `auth_url` explicitly.
+
 ### Run locally
 
 Install the mock extra to follow the examples below without submitting jobs to
@@ -90,8 +95,9 @@ shots = result.get_memory()
 print(counts)
 ```
 
-The backend uses QPY for native circuits. Direct QDMI submissions also accept
-OpenQASM 3 with physical qubit indices. See
+Cloud and Quantum System sessions use QPY for native circuits. Quantum System
+supports Sampler jobs. Executor and Executor-backed primitives require Cloud.
+Direct QDMI submissions also accept OpenQASM 3 with physical qubit indices. See
 [MQT Core's Qiskit guide](https://mqt.readthedocs.io/projects/core/latest/qdmi/qdmi_backend.html#track-jobs)
 for register ordering, shared classical bits, and result metadata.
 
