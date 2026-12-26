@@ -22,6 +22,7 @@
 #include "ibm_qdmi/constants.h"
 
 #include "Http.hpp"
+#include "Storage.hpp"
 
 #include "nlohmann/json.hpp"
 #include "nlohmann/json_fwd.hpp"
@@ -44,6 +45,7 @@
 #include <vector>
 
 #ifdef _MSC_VER
+#include <cerrno>
 // MSVC declares _dupenv_s in its C extension header.
 #include <stdlib.h> // NOLINT(modernize-deprecated-headers)
 #endif
@@ -102,15 +104,29 @@ std::string readApiKey(const std::string& path) {
 } // namespace
 
 Configuration resolve(Configuration configuration) {
-  if (!configuration.apiKeyConfigured && configuration.apiKey.empty()) {
-    configuration.apiKey = configuration.authFile
-                               ? readApiKey(*configuration.authFile)
-                               : environment("IBM_QUANTUM_API_KEY");
+  const bool system = configuration.accessMode == "quantum-system";
+  if (system) {
+    if (configuration.baseUrl.empty() || !configuration.storageFile ||
+        !configuration.authUrl) {
+      throw Failure{QDMI_ERROR_INVALIDARGUMENT};
+    }
+    configuration.storage =
+        readStorageConfiguration(*configuration.storageFile);
+  } else if (configuration.accessMode != "cloud" || configuration.storageFile) {
+    throw Failure{QDMI_ERROR_INVALIDARGUMENT};
   }
-  if (!configuration.backendConfigured && configuration.backend.empty()) {
+  if (!configuration.apiKeyConfigured && configuration.apiKey.empty()) {
+    if (configuration.authFile) {
+      configuration.apiKey = readApiKey(*configuration.authFile);
+    } else if (!system) {
+      configuration.apiKey = environment("IBM_QUANTUM_API_KEY");
+    }
+  }
+  if (!system && !configuration.backendConfigured &&
+      configuration.backend.empty()) {
     configuration.backend = environment("IBM_QUANTUM_BACKEND");
   }
-  if (!configuration.crnConfigured && configuration.crn.empty()) {
+  if (!system && !configuration.crnConfigured && configuration.crn.empty()) {
     configuration.crn = environment("IBM_QUANTUM_INSTANCE_CRN");
   }
   if (configuration.apiKey.empty()) {
@@ -121,35 +137,43 @@ Configuration resolve(Configuration configuration) {
                            [](unsigned char value) {
                              return std::isalnum(value) != 0 || value == '_';
                            }) ||
-      configuration.crn.find_first_of("\r\n") != std::string::npos) {
+      std::ranges::any_of(configuration.crn, [](unsigned char ch) {
+        return ch < 32 || ch == 127;
+      })) {
     throw Failure{QDMI_ERROR_INVALIDARGUMENT};
   }
-  std::vector<std::string> parts;
-  std::size_t start = 0;
-  for (auto end = configuration.crn.find(':'); end != std::string::npos;
-       end = configuration.crn.find(':', start)) {
-    parts.push_back(configuration.crn.substr(start, end - start));
-    start = end + 1;
-  }
-  parts.push_back(configuration.crn.substr(start));
-  if (parts.size() != 10 || parts[0] != "crn" || parts[1] != "v1" ||
-      parts[4] != "quantum-computing" || parts[6].empty() || parts[7].empty()) {
-    throw Failure{QDMI_ERROR_INVALIDARGUMENT};
-  }
-  if (configuration.baseUrl.empty()) {
-    if (parts[5] == "us-east") {
-      configuration.baseUrl = "https://quantum.cloud.ibm.com/api";
-    } else if (parts[5] == "eu-de") {
-      configuration.baseUrl = "https://eu-de.quantum.cloud.ibm.com/api";
-    } else {
-      throw Failure{QDMI_ERROR_NOTSUPPORTED};
+  if (!system) {
+    if (!configuration.authUrl) {
+      configuration.authUrl = "https://iam.cloud.ibm.com/identity/token";
+    }
+    std::vector<std::string> parts;
+    std::size_t start = 0;
+    for (auto end = configuration.crn.find(':'); end != std::string::npos;
+         end = configuration.crn.find(':', start)) {
+      parts.push_back(configuration.crn.substr(start, end - start));
+      start = end + 1;
+    }
+    parts.push_back(configuration.crn.substr(start));
+    if (parts.size() != 10 || parts[0] != "crn" || parts[1] != "v1" ||
+        parts[4] != "quantum-computing" || parts[6].empty() ||
+        parts[7].empty()) {
+      throw Failure{QDMI_ERROR_INVALIDARGUMENT};
+    }
+    if (configuration.baseUrl.empty()) {
+      if (parts[5] == "us-east") {
+        configuration.baseUrl = "https://quantum.cloud.ibm.com/api";
+      } else if (parts[5] == "eu-de") {
+        configuration.baseUrl = "https://eu-de.quantum.cloud.ibm.com/api";
+      } else {
+        throw Failure{QDMI_ERROR_NOTSUPPORTED};
+      }
     }
   }
   while (configuration.baseUrl.ends_with('/')) {
     configuration.baseUrl.pop_back();
   }
   if (!validEndpoint(configuration.baseUrl) ||
-      !validEndpoint(configuration.authUrl)) {
+      !validEndpoint(*configuration.authUrl)) {
     throw Failure{QDMI_ERROR_INVALIDARGUMENT};
   }
   return configuration;
@@ -160,6 +184,49 @@ Auth::Auth(Configuration configurationValue, Transport transportValue,
     : configuration(std::move(configurationValue)),
       transport(std::move(transportValue)), clock(std::move(clockValue)),
       sleepUntil(std::move(sleepUntilValue)) {}
+
+bool Auth::quantumSystem() const {
+  return configuration.accessMode == "quantum-system";
+}
+StorageSubmission Auth::prepareStorageSubmission() {
+  if (!configuration.storage) {
+    throw Failure{QDMI_ERROR_BADSTATE};
+  }
+  const auto deadline = clock() + configuration.requestTimeout;
+  // Validate IAM before sending circuit data to storage.
+  (void)acquireToken(deadline);
+  auto result = ibm::prepareStorageSubmission(*configuration.storage);
+  (void)remaining(deadline);
+  return result;
+}
+std::string Auth::storageGet(const std::string& key, Deadline deadline) {
+  if (!configuration.storage) {
+    throw Failure{QDMI_ERROR_BADSTATE};
+  }
+  deadline = std::min(deadline, clock() + configuration.requestTimeout);
+  (void)remaining(deadline);
+  auto response = sendRequest(
+      {
+          .url = storageUrl(*configuration.storage, key),
+          .headers = {},
+          .form = {},
+          .body = {},
+      },
+      deadline);
+  checkResponse(response);
+  return std::move(response.body);
+}
+void Auth::storagePut(std::string url, std::string body) {
+  const auto response = transport({
+      .url = std::move(url),
+      .headers = {{"Content-Type", "application/json"}},
+      .form = {},
+      .body = std::move(body),
+      .timeout = configuration.requestTimeout,
+      .put = true,
+  });
+  checkResponse(response);
+}
 
 std::chrono::milliseconds Auth::remaining(Deadline deadline) const {
   const auto now = clock();
@@ -173,7 +240,7 @@ std::chrono::milliseconds Auth::remaining(Deadline deadline) const {
 std::shared_ptr<Auth::Token> Auth::refresh(Deadline deadline) {
   const auto started = clock();
   const auto response = transport({
-      .url = configuration.authUrl,
+      .url = configuration.authUrl.value_or(""),
       .headers = {},
       .form =
           {
@@ -219,34 +286,41 @@ std::shared_ptr<Auth::Token> Auth::acquireToken(Deadline deadline) {
   return cachedToken;
 }
 
-Response Auth::request(const std::string& resource, bool post,
-                       const std::string& body, Deadline deadline) {
+Response Auth::request(const std::string& resource, bool post, std::string body,
+                       Deadline deadline) {
   deadline = std::min(deadline, clock() + configuration.requestTimeout);
-  auto token = acquireToken(deadline);
-  const auto request = [&] {
-    return transport({
-        .url = configuration.baseUrl + resource,
-        .headers =
-            {
-                {"Accept", "application/json"},
-                {"Authorization", "Bearer " + token->bearer},
-                {"Service-CRN", configuration.crn},
-                {"IBM-API-Version", "2026-04-15"},
-                {"Content-Type", "application/json"},
-            },
-        .form = {},
-        .post = post,
-        .body = body,
-        .timeout = remaining(deadline),
-    });
+  Request message{
+      .url = configuration.baseUrl + resource,
+      .headers =
+          {
+              {"Accept", "application/json"},
+              {"Service-CRN", configuration.crn},
+              {"Content-Type", "application/json"},
+          },
+      .form = {},
+      .post = post,
+      .body = std::move(body),
   };
+  if (!quantumSystem()) {
+    message.headers.emplace("IBM-API-Version", "2026-04-15");
+  }
+  return sendRequest(std::move(message), deadline, acquireToken(deadline));
+}
+
+Response Auth::sendRequest(Request message, Deadline deadline,
+                           std::shared_ptr<Token> token) {
   bool refreshed = false;
   for (unsigned retries = 0;;) {
-    auto response = request();
-    if (!response.failed && !response.timedOut && response.status == 401) {
+    if (token) {
+      message.headers["Authorization"] = "Bearer " + token->bearer;
+    }
+    message.timeout = remaining(deadline);
+    auto response = transport(message);
+    if (token && !response.failed && !response.timedOut &&
+        response.status == 401) {
       // A late response invalidates only the token used for that request.
       token->valid = false;
-      if (!post && !refreshed) {
+      if (!message.post && !refreshed) {
         refreshed = true;
         token = acquireToken(deadline);
         continue;
@@ -257,7 +331,7 @@ Response Auth::request(const std::string& resource, bool post,
                         : response.status == 429 || response.status == 500 ||
                               response.status == 502 ||
                               response.status == 503 || response.status == 504;
-    if (post || response.timedOut || !transient || retries == 2) {
+    if (message.post || response.timedOut || !transient || retries == 2) {
       return response;
     }
     const auto delay = std::max(

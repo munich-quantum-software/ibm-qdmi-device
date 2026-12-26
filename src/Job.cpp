@@ -25,17 +25,22 @@
 
 #include "Auth.hpp"
 #include "Http.hpp"
+#include "Storage.hpp"
 
 #include "nlohmann/json.hpp"
 #include "nlohmann/json_fwd.hpp"
 
 #include <algorithm>
 #include <cctype>
+#include <charconv>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <map>
+#include <span>
 #include <string>
+#include <string_view>
+#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -71,8 +76,10 @@ std::size_t positiveInteger(const nlohmann::json& value) {
   require(result > 0 && result <= std::numeric_limits<std::size_t>::max());
   return static_cast<std::size_t>(result);
 }
-QDMI_Job_Status parseJobStatus(const nlohmann::json& data) {
-  const auto value = data.at("state").at("status").get<std::string>();
+QDMI_Job_Status parseJobStatus(const nlohmann::json& data, bool system) {
+  const auto& value = (system ? data : data.at("state"))
+                          .at("status")
+                          .get_ref<const std::string&>();
   if (value == "Completed") {
     return QDMI_JOB_STATUS_DONE;
   }
@@ -93,34 +100,24 @@ QDMI_Job_Status parseJobStatus(const nlohmann::json& data) {
   }
   throw Failure{QDMI_ERROR_FATAL};
 }
-std::string bitstring(const std::string& sample, std::size_t width) {
+void decodeSample(std::string_view sample, std::span<char> bits) {
   require(sample.starts_with("0x") && sample.size() > 2);
-  std::string bits;
-  for (const auto character : sample.substr(2)) {
-    const auto value = std::string("0123456789abcdef")
-                           .find(static_cast<char>(std::tolower(
-                               static_cast<unsigned char>(character))));
-    require(value != std::string::npos);
-    for (const auto shift : {3U, 2U, 1U, 0U}) {
-      bits += ((value >> shift) & 1U) != 0 ? '1' : '0';
+  while (sample.size() > 2) {
+    unsigned value = 0;
+    const auto* digit = &sample.back();
+    require(std::from_chars(digit, digit + 1, value, 16).ec == std::errc{});
+    for (unsigned i = 0; i < 4 && !bits.empty(); ++i) {
+      bits.back() = (value & 1U) != 0 ? '1' : '0';
+      bits = bits.first(bits.size() - 1);
+      value >>= 1U;
     }
+    require(value == 0);
+    sample.remove_suffix(1);
   }
-  if (bits.size() > width) {
-    require(bits.find('1') >= bits.size() - width);
-    bits.erase(0, bits.size() - width);
-  }
-  bits.insert(0, width - bits.size(), '0');
-  return bits;
 }
 void checkSamplerExecutions(std::size_t count, std::size_t shots) {
   // IBM limits each Sampler job to ten million circuit executions.
   require(count <= 10'000'000 / shots, QDMI_ERROR_NOTSUPPORTED);
-}
-void append(std::string& destination, const std::string& value) {
-  if (!destination.empty()) {
-    destination += ',';
-  }
-  destination += value;
 }
 } // namespace
 
@@ -129,30 +126,43 @@ Results decodeResults(const nlohmann::json& data,
                       std::size_t shots) {
   const auto& output = data.at("data");
   require(output.is_object() && output.size() == registers.size());
-  std::vector<std::string> samples(shots);
+  Results result;
+  std::size_t stride = 1;
+  for (const auto& reg : registers) {
+    require(reg.width <= result.shots.max_size() - stride);
+    stride += reg.width;
+  }
+  require(shots > 0 && shots <= result.shots.max_size() / stride);
+  result.shots.resize((shots * stride) - 1, '0');
+  std::size_t offset = stride - 1;
   // QDMI strings put the highest classical-bit index on the left. Preserve
   // declaration order even when JSON objects sort their keys differently.
   for (const auto& reg : registers) {
-    const auto& result = output.at(reg.name);
-    if (result.contains("num_bits")) {
-      require(positiveInteger(result.at("num_bits")) == reg.width);
+    const auto& entry = output.at(reg.name);
+    if (entry.contains("num_bits")) {
+      require(positiveInteger(entry.at("num_bits")) == reg.width);
     }
-    const auto& values = result.at("samples");
+    const auto& values = entry.at("samples");
     require(values.is_array() && values.size() == shots);
+    offset -= reg.width;
     for (std::size_t index = 0; index < shots; ++index) {
-      samples[index] =
-          bitstring(values.at(index).get<std::string>(), reg.width) +
-          samples[index];
+      decodeSample(values.at(index).get_ref<const std::string&>(),
+                   std::span{result.shots}.subspan((index * stride) + offset,
+                                                   reg.width));
     }
   }
-  Results result;
-  std::map<std::string, std::size_t> histogram;
-  for (const auto& sample : samples) {
-    append(result.shots, sample);
-    ++histogram[sample];
+  std::map<std::string_view, std::size_t> histogram;
+  for (std::size_t i = 0; i < shots; ++i) {
+    if (i != 0) {
+      result.shots[(i * stride) - 1] = ',';
+    }
+    ++histogram[std::string_view{result.shots}.substr(i * stride, stride - 1)];
   }
   for (const auto& [key, count] : histogram) {
-    append(result.keys, key);
+    if (!result.keys.empty()) {
+      result.keys += ',';
+    }
+    result.keys += key;
     result.counts.push_back(count);
   }
   return result;
@@ -171,16 +181,15 @@ bool terminal(QDMI_Job_Status status) {
 void Job::checkProgramSupport(QDMI_Program_Format value,
                               std::size_t count) const {
   require(count != 0, QDMI_ERROR_INVALIDARGUMENT);
-  require(value == QDMI_PROGRAM_FORMAT_QASM3 ||
-              value == QDMI_PROGRAM_FORMAT_QPY ||
-              value == IBM_QDMI_PROGRAM_FORMAT_EXECUTOR,
-          QDMI_ERROR_NOTSUPPORTED);
-  require(value != IBM_QDMI_PROGRAM_FORMAT_EXECUTOR ||
-              (count == 1 && !samplerOptionsSet),
-          QDMI_ERROR_NOTSUPPORTED);
-  if (value != IBM_QDMI_PROGRAM_FORMAT_EXECUTOR) {
-    checkSamplerExecutions(count, shots);
+  if (value == IBM_QDMI_PROGRAM_FORMAT_EXECUTOR) {
+    require(!auth->quantumSystem() && count == 1 && !samplerOptionsSet,
+            QDMI_ERROR_NOTSUPPORTED);
+    return;
   }
+  require(value == QDMI_PROGRAM_FORMAT_QASM3 ||
+              value == QDMI_PROGRAM_FORMAT_QPY,
+          QDMI_ERROR_NOTSUPPORTED);
+  checkSamplerExecutions(count, shots);
 }
 void Job::setPrograms(QDMI_Program_Format value,
                       std::vector<std::string> sources) {
@@ -289,18 +298,50 @@ void Job::submit() {
   require(configurable() && format.has_value() && !programs.empty(),
           QDMI_ERROR_BADSTATE);
   const bool executor = format == IBM_QDMI_PROGRAM_FORMAT_EXECUTOR;
+  auto params =
+      executor ? nlohmann::json::parse(programs.front()) : samplerParams();
   nlohmann::json payload{
       {"program_id", executor ? "executor" : "sampler"},
       {"backend", backend},
-      {"cost", maxExecutionTime},
   };
-  payload["params"] =
-      executor ? nlohmann::json::parse(programs.front()) : samplerParams();
-  const auto body = payload.dump();
+  if (auth->quantumSystem()) {
+    auto body = params.dump();
+    attempted = true;
+    status = QDMI_JOB_STATUS_FAILED;
+    auto prepared = auth->prepareStorageSubmission();
+    for (auto& [kind, url] : prepared.descriptors) {
+      payload["storage"][kind] = {
+          {"type", "s3_compatible"},
+          {"presigned_url", std::move(url)},
+      };
+    }
+    auth->storagePut(std::move(prepared.inputPut), std::move(body));
+    payload["id"] = prepared.id;
+    payload["timeout_secs"] = maxExecutionTime;
+    const auto response = auth->request("/v1/jobs", true, payload.dump());
+    const bool transportError = response.failed || response.timedOut;
+    const bool accepted = !transportError && response.status == 204;
+    const bool mayHaveAccepted =
+        transportError ? !response.failedBeforeSending
+                       : (response.status >= 200 && response.status < 300) ||
+                             (response.status >= 500 && response.status < 600);
+    if (mayHaveAccepted) {
+      id = std::move(prepared.id);
+      status = QDMI_JOB_STATUS_SUBMITTED;
+    }
+    if (!accepted) {
+      checkResponse(response);
+      throw Failure{QDMI_ERROR_FATAL, IBM_QDMI_DIAGNOSTIC_SERVICE};
+    }
+    return;
+  }
+  payload["cost"] = maxExecutionTime;
+  payload["params"] = std::move(params);
+  auto body = payload.dump();
   // Once submission starts, even a lost response must never permit a duplicate.
   attempted = true;
   status = QDMI_JOB_STATUS_FAILED;
-  const auto response = auth->request("/v1/jobs", true, body);
+  const auto response = auth->request("/v1/jobs", true, std::move(body));
   checkResponse(response);
   const auto data = nlohmann::json::parse(response.body);
   const auto remoteId = data.at("id").get<std::string>();
@@ -314,11 +355,15 @@ void Job::retrieve(const std::string& remoteId) {
   auto data = nlohmann::json::parse(auth->get("/v1/jobs/" + remoteId));
   require(data.at("id") == remoteId && data.at("backend") == backend,
           QDMI_ERROR_INVALIDARGUMENT);
-  const auto programId = data.at("program").at("id");
-  require((programId == "sampler" || programId == "executor") &&
+  const bool system = auth->quantumSystem();
+  const auto& programId =
+      system ? data.at("program_id") : data.at("program").at("id");
+  require((programId == "sampler" || (programId == "executor" && !system)) &&
               !data.value("private", false),
           QDMI_ERROR_NOTSUPPORTED);
-  auto parameters = std::move(data.at("params"));
+  auto parameters = system ? nlohmann::json::parse(auth->storageGet(
+                                 "input_" + remoteId + ".json"))
+                           : std::move(data.at("params"));
   if (parameters.is_string()) {
     parameters =
         nlohmann::json::parse(parameters.get_ref<const std::string&>());
@@ -327,13 +372,13 @@ void Job::retrieve(const std::string& remoteId) {
     setPrograms(IBM_QDMI_PROGRAM_FORMAT_EXECUTOR, {parameters.dump()});
     id = remoteId;
     attempted = true;
-    status = parseJobStatus(data);
+    status = parseJobStatus(data, system);
     return;
   }
   require(parameters.at("version") == 2 &&
               !parameters.value("support_qiskit", true),
           QDMI_ERROR_NOTSUPPORTED);
-  const auto& pubs = parameters.at("pubs");
+  auto& pubs = parameters.at("pubs");
   require(pubs.is_array() && !pubs.empty(), QDMI_ERROR_NOTSUPPORTED);
   std::vector<std::string> sources;
   const auto& first = pubs.front();
@@ -343,13 +388,14 @@ void Job::retrieve(const std::string& remoteId) {
                                    : QDMI_PROGRAM_FORMAT_QPY;
   const auto commonShots = positiveInteger(first.at(2));
   checkSamplerExecutions(pubs.size(), commonShots);
-  for (const auto& pub : pubs) {
+  sources.reserve(pubs.size());
+  for (auto& pub : pubs) {
     require(pub.is_array() && pub.size() == 3 &&
                 (pub.at(0).is_string() || pub.at(0).is_object()) &&
                 (pub.at(1).is_null() || pub.at(1).empty()),
             QDMI_ERROR_NOTSUPPORTED);
     require(positiveInteger(pub.at(2)) == commonShots, QDMI_ERROR_NOTSUPPORTED);
-    const auto& circuit = pub.at(0);
+    auto& circuit = pub.at(0);
     const auto sourceFormat = circuit.is_string() ? QDMI_PROGRAM_FORMAT_QASM3
                                                   : QDMI_PROGRAM_FORMAT_QPY;
     require(retrievedFormat == sourceFormat, QDMI_ERROR_NOTSUPPORTED);
@@ -361,21 +407,22 @@ void Job::retrieve(const std::string& remoteId) {
       sources.push_back(
           decodeQpy(circuit["__value__"].get_ref<const std::string&>()));
     } else {
-      sources.push_back(circuit.get<std::string>());
+      sources.push_back(std::move(circuit.get_ref<std::string&>()));
     }
   }
   setShots(commonShots);
   setPrograms(retrievedFormat, std::move(sources));
   id = remoteId;
   attempted = true;
-  status = parseJobStatus(data);
+  status = parseJobStatus(data, system);
 }
 QDMI_Job_Status Job::check(Deadline deadline) {
   if (!id.empty() && !terminal(status)) {
-    const auto data = nlohmann::json::parse(
-        auth->get("/v1/jobs/" + id + "?exclude_params=true", deadline));
+    const auto resource = "/v1/jobs/" + id +
+                          (auth->quantumSystem() ? "" : "?exclude_params=true");
+    const auto data = nlohmann::json::parse(auth->get(resource, deadline));
     require(data.at("id") == id && data.at("backend") == backend);
-    status = parseJobStatus(data);
+    status = parseJobStatus(data, auth->quantumSystem());
   }
   return status;
 }
@@ -400,23 +447,33 @@ void Job::cancel() {
   checkResponse(response);
   throw Failure{QDMI_ERROR_FATAL};
 }
-const Results& Job::results(std::size_t index) {
-  require(index < programs.size(), QDMI_ERROR_OUTOFRANGE);
-  require(format != IBM_QDMI_PROGRAM_FORMAT_EXECUTOR, QDMI_ERROR_NOTSUPPORTED);
+nlohmann::json Job::fetchResults() {
   const auto current = check();
   if (current == QDMI_JOB_STATUS_FAILED) {
     throw Failure{QDMI_ERROR_BADSTATE, IBM_QDMI_DIAGNOSTIC_JOB_FAILED};
   }
   require(current == QDMI_JOB_STATUS_DONE, QDMI_ERROR_BADSTATE);
-  if (!cached) {
-    const auto response = auth->request("/v1/jobs/" + id + "/results");
+  std::string body;
+  if (auth->quantumSystem()) {
+    body = auth->storageGet("results_" + id + ".json");
+  } else {
+    auto response = auth->request("/v1/jobs/" + id + "/results");
     require(response.failed || response.timedOut || response.status != 204,
             QDMI_ERROR_BADSTATE);
     checkResponse(response);
-    auto data = nlohmann::json::parse(response.body);
-    if (data.is_string()) {
-      data = nlohmann::json::parse(data.get<std::string>());
-    }
+    body = std::move(response.body);
+  }
+  auto data = nlohmann::json::parse(body);
+  if (data.is_string()) {
+    return nlohmann::json::parse(data.get_ref<const std::string&>());
+  }
+  return data;
+}
+const Results& Job::results(std::size_t index) {
+  require(index < programs.size(), QDMI_ERROR_OUTOFRANGE);
+  require(format != IBM_QDMI_PROGRAM_FORMAT_EXECUTOR, QDMI_ERROR_NOTSUPPORTED);
+  if (!cached) {
+    const auto data = fetchResults();
     const auto& pubs = data.at("results");
     require(pubs.is_array() && pubs.size() == programs.size());
     std::vector<Results> decoded;
@@ -432,20 +489,8 @@ const Results& Job::results(std::size_t index) {
 }
 const std::string& Job::executorResults() {
   require(format == IBM_QDMI_PROGRAM_FORMAT_EXECUTOR, QDMI_ERROR_NOTSUPPORTED);
-  const auto current = check();
-  if (current == QDMI_JOB_STATUS_FAILED) {
-    throw Failure{QDMI_ERROR_BADSTATE, IBM_QDMI_DIAGNOSTIC_JOB_FAILED};
-  }
-  require(current == QDMI_JOB_STATUS_DONE, QDMI_ERROR_BADSTATE);
   if (!cachedExecutor) {
-    const auto response = auth->request("/v1/jobs/" + id + "/results");
-    require(response.failed || response.timedOut || response.status != 204,
-            QDMI_ERROR_BADSTATE);
-    checkResponse(response);
-    auto data = nlohmann::json::parse(response.body);
-    if (data.is_string()) {
-      data = nlohmann::json::parse(data.get<std::string>());
-    }
+    const auto data = fetchResults();
     require(data.is_object() && data.value("schema_version", "") == "v2.0");
     cachedExecutor = data.dump();
   }
