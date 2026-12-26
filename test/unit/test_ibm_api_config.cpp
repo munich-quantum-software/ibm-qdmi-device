@@ -21,6 +21,7 @@
 
 #include "Auth.hpp"
 #include "Http.hpp"
+#include "Storage.hpp"
 
 #include "gtest/gtest.h"
 
@@ -197,6 +198,39 @@ TEST_F(ConfigurationFileTest, ExplicitTokenSkipsFileAccess) {
   EXPECT_EQ(ibm::resolve(value).apiKey, "synthetic-key");
 }
 
+TEST_F(ConfigurationFileTest, LoadsAndNormalizesStorageConfiguration) {
+  const auto read = [&] {
+    return ibm::readStorageConfiguration(path.string());
+  };
+  expectFailure([&] { (void)read(); }, QDMI_ERROR_PERMISSIONDENIED);
+  ASSERT_TRUE(write(R"({
+    "endpoint": "http://127.0.0.1:9000/client//",
+    "service_endpoint": "http://localhost:9000/service//",
+    "bucket": "synthetic",
+    "region": "us-east-1",
+    "access_key": "synthetic-access",
+    "secret_key": "synthetic-secret",
+    "session_token": "synthetic-token"
+  })"));
+  const auto storage = read();
+  EXPECT_EQ(storage.endpoint, "http://127.0.0.1:9000/client");
+  EXPECT_EQ(storage.serviceEndpoint, "http://localhost:9000/service");
+  EXPECT_EQ(storage.bucket, "synthetic");
+  EXPECT_EQ(storage.region, "us-east-1");
+  EXPECT_EQ(storage.accessKey, "synthetic-access");
+  EXPECT_EQ(storage.secretKey, "synthetic-secret");
+  EXPECT_EQ(storage.sessionToken, "synthetic-token");
+}
+
+TEST_F(ConfigurationFileTest, RejectsInvalidStorageDocuments) {
+  for (const auto& text :
+       std::vector<std::string>{"{", "[]", "{}", std::string(65537, ' ')}) {
+    ASSERT_TRUE(write(text));
+    expectFailure([&] { (void)ibm::readStorageConfiguration(path.string()); },
+                  QDMI_ERROR_INVALIDARGUMENT);
+  }
+}
+
 TEST_F(ConfigurationFileTest, RejectsMalformedFilesAndAllowsRecovery) {
   for (const auto& content : std::vector<std::string>{
            "",
@@ -222,4 +256,73 @@ TEST_F(ConfigurationFileTest, UnreadableFilesDoNotFallBackToEnvironment) {
   auto value = config();
   value.authFile = "";
   expectFailure([&] { (void)ibm::resolve(value); }, QDMI_ERROR_INVALIDARGUMENT);
+}
+
+TEST_F(ConfigurationFileTest, RejectsInvalidStorageEndpoints) {
+  for (const auto* endpoint : {
+           "http://127.0.0.1:9000?",
+           "http://127.0.0.1:9000#",
+           "http://example.org",
+       }) {
+    write(
+        R"({"endpoint":")" + std::string(endpoint) +
+        R"(","bucket":"synthetic","region":"us-east-1","access_key":"synthetic","secret_key":"synthetic-secret"})");
+    expectFailure([&] { (void)ibm::readStorageConfiguration(path.string()); },
+                  QDMI_ERROR_INVALIDARGUMENT);
+  }
+}
+
+TEST(QuantumSystem, ExplicitStorageIgnoresAmbientAwsSelection) {
+  const ScopedEnvVar profile{"AWS_PROFILE", "unavailable-synthetic-profile"};
+  const ScopedEnvVar endpoint{"AWS_ENDPOINT_URL", "http://wrong.invalid"};
+  const ScopedEnvVar serviceEndpoint{"AWS_ENDPOINT_URL_S3",
+                                     "http://wrong.invalid"};
+  const ScopedEnvVar region{"AWS_REGION", "wrong-region"};
+  const ScopedEnvVar defaultRegion{"AWS_DEFAULT_REGION", "wrong-region"};
+  const ScopedEnvVar fips{"AWS_USE_FIPS_ENDPOINT", "true"};
+  const ScopedEnvVar dual{"AWS_USE_DUALSTACK_ENDPOINT", "true"};
+  const ScopedEnvVar arn{"AWS_S3_USE_ARN_REGION", "true"};
+  const ScopedEnvVar key{"AWS_ACCESS_KEY_ID", "wrong-access"};
+  const ScopedEnvVar secret{"AWS_SECRET_ACCESS_KEY", "wrong-secret"};
+  const ibm::StorageConfiguration config{
+      .endpoint = "http://127.0.0.1:9000",
+      .bucket = "synthetic",
+      .region = "us-east-1",
+      .accessKey = "synthetic-access",
+      .secretKey = "synthetic-secret",
+  };
+  const auto url = ibm::storageUrl(config, "input_id.json");
+  EXPECT_TRUE(
+      url.starts_with("http://127.0.0.1:9000/synthetic/input_id.json?"));
+  EXPECT_NE(url.find("synthetic-access%2F"), std::string::npos);
+  EXPECT_NE(url.find("%2Fus-east-1%2Fs3%2Faws4_request"), std::string::npos);
+  EXPECT_EQ(url.find("wrong-"), std::string::npos);
+}
+
+TEST(QuantumSystem, PreparesStorageSubmissionWithConsistentObjectKeys) {
+  ibm::StorageConfiguration config{
+      .endpoint = "http://127.0.0.1:9000/client",
+      .bucket = "synthetic",
+      .region = "us-east-1",
+      .accessKey = "synthetic-access",
+      .secretKey = "synthetic-secret",
+      .serviceEndpoint = "http://localhost:9000/service",
+  };
+  const auto prepare = [&] { return ibm::prepareStorageSubmission(config); };
+  const auto submission = prepare();
+  ASSERT_FALSE(submission.id.empty());
+  EXPECT_TRUE(submission.inputPut.starts_with(
+      config.endpoint + "/synthetic/input_" + submission.id + ".json?"));
+  EXPECT_NE(submission.inputPut.find("X-Amz-Signature="), std::string::npos);
+  EXPECT_STREQ(submission.descriptors[0].first, "input");
+  EXPECT_STREQ(submission.descriptors[1].first, "results");
+  for (const auto& [kind, url] : submission.descriptors) {
+    EXPECT_TRUE(url.starts_with(config.serviceEndpoint + "/synthetic/" + kind +
+                                "_" + submission.id + ".json?"));
+    EXPECT_NE(url.find("X-Amz-Signature="), std::string::npos);
+  }
+  for (const auto* path : {"a%2Fb", "%00", "%2E%2E", "%zz"}) {
+    config.serviceEndpoint = std::string{"http://localhost:9000/"} + path;
+    expectFailure(prepare, QDMI_ERROR_INVALIDARGUMENT);
+  }
 }
