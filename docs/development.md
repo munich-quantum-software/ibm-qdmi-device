@@ -81,6 +81,29 @@ Pytest selection and registered markers live in `pyproject.toml`:
 
 The `live` and `quantum` markers require their opt-in flags even when selected.
 
+### Quantum System simulator checks
+
+The
+[simulator workflow](https://github.com/munich-quantum-software/ibm-qdmi-device/blob/main/.github/workflows/quantum-system-simulator.yml)
+tests the installed wheel against Simulated Quantum Resource and Moto. It uses
+synthetic credentials and submits no hardware jobs. The checks cover IAM,
+backend metadata, sampling and retrieval through S3.
+
+Start the pinned services as shown in the workflow, using loopback ports 8290
+and 9000. Use a fresh working directory for each simulator run because completed
+jobs count toward its lane limit. Run the native and framework checks in
+separate processes.
+
+```console
+uvx nox -s integration-tests -- -m simulator --run-simulator
+uvx nox -s tests-3.14 -- -m simulator --run-simulator -n 0
+```
+
+Stop both services afterward. Without `--run-simulator`, pytest skips these
+tests.
+
+### Source distribution checks
+
 Build a wheel from the source distribution:
 
 ```console

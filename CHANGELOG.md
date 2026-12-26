@@ -10,6 +10,12 @@ releases may include breaking changes.
 
 ## [Unreleased]
 
+### Added
+
+- ✨ Connect to IBM Quantum System through native QDMI, Qiskit and PennyLane
+  with S3 storage and offline simulator checks ([#153], [#154], [#155], [#156],
+  [#157]) ([**@marcelwa**])
+
 ## [1.2.0] - 2026-12-22
 
 ### Added
@@ -211,6 +217,11 @@ _This is the initial release of the IBM QDMI Device._
 [#176]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/176
 [#168]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/168
 [#152]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/152
+[#157]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/157
+[#156]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/156
+[#155]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/155
+[#154]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/154
+[#153]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/153
 [#151]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/151
 [#150]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/150
 [#148]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/148
