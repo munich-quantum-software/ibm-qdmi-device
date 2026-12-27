@@ -24,7 +24,7 @@ jobs:
         {
           "cpp-tests": [".github/workflows/cpp-*.yml", ".github/workflows/live-tests.yml"],
           "cpp-linter": [".github/workflows/cpp-*.yml"],
-          "python-tests": [".github/workflows/live-tests.yml", "test/fixtures/**"],
+          "python-tests": [".github/workflows/quantum-system-simulator.yml", ".github/workflows/live-tests.yml", "test/fixtures/**"],
           "python-linter": ["test/fixtures/**"]
         }
     permissions:
@@ -217,6 +217,12 @@ jobs:
       IBM_QUANTUM_API_KEY: ${{ secrets.IBM_QUANTUM_API_KEY }}
       IBM_QUANTUM_INSTANCE_CRN: ${{ secrets.IBM_QUANTUM_INSTANCE_CRN }}
 
+  simulator:
+    name: Quantum System simulator
+    needs: change-detection
+    if: fromJSON(needs.change-detection.outputs.run-python-tests)
+    uses: $/.github/workflows/quantum-system-simulator.yml
+
   # this job does nothing and is only used for branch protection
   required-checks-pass:
     name: 🚦 Check
@@ -232,6 +238,7 @@ jobs:
       - cpp-install-tests
       - cpp-linter
       - python-tests
+      - simulator
       - python-coverage
       - python-linter
       - build-python
@@ -261,7 +268,7 @@ jobs:
             }}
             ${{
               !fromJSON(needs.change-detection.outputs.run-python-tests)
-              && 'python-tests, python-coverage,' || ''
+              && 'python-tests, python-coverage, simulator,' || ''
             }}
             ${{
               !fromJSON(needs.change-detection.outputs.run-python-linter)
