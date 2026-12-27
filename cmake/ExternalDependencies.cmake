@@ -127,6 +127,31 @@ if(NOT USE_INSTALLED_IBM_QDMI_DEVICE)
   else()
     FetchContent_MakeAvailable(nlohmann_json zlib curl cpr)
   endif()
+  # Use the same system libcrypto as curl on Linux. Other platforms use native crypto.
+  set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
+  if(UNIX AND NOT APPLE)
+    set(USE_OPENSSL ON)
+    set(S2N_USE_CRYPTO_SHARED_LIBS ON)
+  endif()
+  find_package(Git REQUIRED)
+  FetchContent_Declare(
+    aws_crt
+    SYSTEM EXCLUDE_FROM_ALL
+    GIT_CONFIG core.longpaths=true
+    GIT_REPOSITORY https://github.com/awslabs/aws-crt-cpp.git
+    GIT_TAG 2deaa9120dc23c03ab6feb903dd1d584d6cf7025 # v0.35.3
+    GIT_SUBMODULES ""
+    PATCH_COMMAND "${GIT_EXECUTABLE}" -c core.longpaths=true submodule update --init --depth 1
+                  --jobs 8 -- ":!crt/aws-lc")
+  FetchContent_MakeAvailable(aws_crt)
+  if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND CMAKE_CXX_SIMULATE_ID STREQUAL "MSVC")
+    # The CRT's clang-cl AVX512 flags omit crc32 needed by this fallback.
+    set_property(
+      SOURCE "${aws_crt_SOURCE_DIR}/crt/aws-checksums/source/intel/intrin/crc32c_sse42_avx512.c"
+             TARGET_DIRECTORY aws-checksums
+      APPEND
+      PROPERTY COMPILE_OPTIONS "/clang:-mcrc32")
+  endif()
 endif()
 
 if(BUILD_IBM_QDMI_TESTS)
