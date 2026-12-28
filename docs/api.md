@@ -349,11 +349,13 @@ waiting, cancellation, and retrieval by ID use the standard QDMI API.
 
 ### Compiler payload capabilities
 
-On backends advertising `if_else`, device property `CUSTOM3` returns versioned
-`mqt.payload-capabilities.v1` JSON. Other backends return `NOTSUPPORTED`. The
-property advertises forward branching with one nesting level, register-equality
-conditions of at most 32 bits, and unitary branch bodies. MQT Core applies these
-limits during compilation and native serialization, including QPY submission.
+Device property `CUSTOM3` returns `mqt.payload-capabilities.v1` JSON. It reports
+the sample period `dt` in seconds when timing is available. On backends with
+`if_else`, it also reports forward branching with one nesting level,
+register-equality conditions of at most 32 bits, and unitary branch bodies. MQT
+Core applies these limits during compilation and native serialization, including
+QPY submission. If neither timing nor branching is available, the property
+returns `NOTSUPPORTED`.
 
 Python clients can query this property with
 `DeviceProperty.PAYLOAD_CAPABILITIES` from `ibm.qdmi.constants`. The module also

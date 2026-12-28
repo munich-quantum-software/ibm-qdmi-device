@@ -266,6 +266,10 @@ TEST_F(DeviceTest, ExposesBackendTimingWithoutAnotherRequest) {
   EXPECT_EQ(timing.at("schema"), "ibm.timing.v1");
   EXPECT_DOUBLE_EQ(timing.at("dt").get<double>(), 2.5e-10);
   EXPECT_EQ(timing.at("pulse_alignment"), 16);
+  const auto payload =
+      nlohmann::json::parse(handles<char>(QDMI_DEVICE_PROPERTY_CUSTOM3).data());
+  EXPECT_EQ(payload.at("dt"), timing.at("dt"));
+  EXPECT_EQ(payload.at("capabilities"), nlohmann::json::array());
   char tooSmall{};
   EXPECT_EQ(IBM_QDMI_device_session_query_device_property(
                 session, IBM_QDMI_DEVICE_PROPERTY_TIMING, sizeof(tooSmall),

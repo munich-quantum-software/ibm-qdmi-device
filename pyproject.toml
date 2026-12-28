@@ -22,7 +22,7 @@ requires = [ "scikit-build-core>=1.1" ]
 
 [project]
 name = "ibm-qdmi"
-version = "1.2.0.dev0"
+version = "1.2.1.dev0"
 import-names = [ "ibm.qdmi" ]
 import-namespaces = [ "ibm" ]
 description = "IBM quantum execution through QDMI, Qiskit, and PennyLane"
@@ -60,17 +60,17 @@ name = "Lukas Burgholzer"
 email = "lukas@mq.sc"
 
 [project.optional-dependencies]
-cudaq = [ "mqt-core[cudaq]>=4.3.0.dev0" ]
-mqt-core = [ "mqt-core>=4.3.0.dev0" ]
+cudaq = [ "mqt-core[cudaq]>=4.3" ]
+mqt-core = [ "mqt-core>=4.3" ]
 executor = [ "ibm-qdmi[qiskit]", "qiskit-ibm-runtime>=0.50,<0.53" ]
 mock = [ "ibm-qdmi[executor]" ]
 pennylane = [
-  "mqt-core[pennylane]>=4.3.0.dev0",
+  "mqt-core[pennylane]>=4.3",
 ]
 pennylane2 = [
-  "mqt-core[pennylane2]>=4.3.0.dev0",
+  "mqt-core[pennylane2]>=4.3",
 ]
-qiskit = [ "mqt-core[qiskit]>=4.3.0.dev0", "qiskit>=2.5" ]
+qiskit = [ "mqt-core[qiskit]>=4.3", "qiskit>=2.5" ]
 
 [project.urls]
 Documentation = "https://ibm-qdmi-device.readthedocs.io/latest/"
@@ -98,13 +98,13 @@ ibm = "ibm.qdmi"
 dev = [
   { include-group = "build" },
   { include-group = "test" },
-  "mqt-nox~=1.0.2",
+  "mqt-nox~=1.1.0",
   "nox>=2026.10.20",
   "qiskit-ibm-runtime>=0.50,<0.53",
 ]
 test = [
-  { include-group = "test-metadata" },
-  "mqt-core[pennylane2,qiskit]>=4.3.0.dev0",
+  { include-group = "test-base" },
+  "mqt-core[pennylane2,qiskit]>=4.3",
   "pennylane>=0.45.1,<1; python_version<'3.12' or python_version>='3.15'",
   "pennylane2>=2.0.0b1,<3; python_version>='3.12' and python_version<'3.15'",
   "qiskit[qasm3-import]>=2.5",
@@ -112,7 +112,7 @@ test = [
 docs = [
   "cmake>=3.28",
   "furo>=2025.12.19",
-  "mqt-core[pennylane2,qiskit]>=4.3.0.dev0",
+  "mqt-core[pennylane2,qiskit]>=4.3",
   "myst-nb>=1.4",
   "qiskit>=2.5",
   "qiskit-ibm-runtime>=0.50,<0.53",
@@ -125,7 +125,12 @@ build = [
   "build>=1.2.2",
   "scikit-build-core>=1.1",
 ]
-test-metadata = [ "mqt-core>=4.3.0.dev0", "pytest>=9.1.1", "pytest-cov>=7.1", "pytest-xdist>=3.8" ]
+test-base = [
+  "mqt-core>=4.3",
+  "pytest>=9.1.1",
+  "pytest-cov>=7.1",
+  "pytest-xdist>=3.8",
+]
 typing = [ { include-group = "dev" }, "pennylane>=0.45.1,<1" ]
 
 
@@ -180,16 +185,14 @@ cache-keys = [
 [tool.uv.dependency-groups]
 docs = { requires-python = ">=3.14" }
 
-[tool.uv.sources]
-mqt-core = { git = "https://github.com/munich-quantum-toolkit/core.git", rev = "fa5743216262134ce488baafa1b18565eaa0940c" }
-
 
 [tool.cibuildwheel]
 build = "cp3*"
 skip = [ "*-musllinux_*", "cp314t-*" ]
 archs = "auto64"
-build-frontend = "uv"
-before-test = 'uv pip install --group "{project}/pyproject.toml:test"'
+build-frontend = { name = "uv", args = [ "--no-build-isolation-package", "ibm-qdmi" ] }
+before-build = "uv pip install --group build"
+before-test = "uv pip install --group test"
 test-command = "pytest"
 test-sources = [ "pyproject.toml", "test" ]
 
@@ -205,12 +208,12 @@ repair-wheel-command = "delvewheel repair -w {dest_dir} {wheel} --namespace-pkg 
 
 [[tool.cibuildwheel.overrides]]
 select = "cp3??-win_arm64"
-before-test = 'uv pip install --group "{project}/pyproject.toml:test-metadata"'
+before-test = "uv pip install --group test-base"
 test-command = "pytest -n 0 test/python/test_init.py"
 
 [[tool.cibuildwheel.overrides]]
 select = "cp3??t-*"
-before-test = 'uv pip install --group "{project}/pyproject.toml:test-metadata"'
+before-test = "uv pip install --group test-base"
 test-command = [
   'python -c "import sys, ibm.qdmi, mqt.core.qdmi; assert not sys._is_gil_enabled()"',
   "pytest -n 0 test/python/test_init.py test/python/test_offline_service.py",
