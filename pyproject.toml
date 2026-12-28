@@ -62,7 +62,7 @@ email = "lukas@mq.sc"
 [project.optional-dependencies]
 cudaq = [ "mqt-core[cudaq]>=4.3" ]
 mqt-core = [ "mqt-core>=4.3" ]
-executor = [ "ibm-qdmi[qiskit]", "qiskit-ibm-runtime>=0.50,<0.53" ]
+executor = [ "ibm-qdmi[qiskit]", "qiskit-ibm-runtime>=0.50,<0.54" ]
 mock = [ "ibm-qdmi[executor]" ]
 pennylane = [
   "mqt-core[pennylane]>=4.3",
@@ -100,7 +100,7 @@ dev = [
   { include-group = "test" },
   "mqt-nox~=1.1.0",
   "nox>=2026.10.20",
-  "qiskit-ibm-runtime>=0.50,<0.53",
+  "qiskit-ibm-runtime>=0.50,<0.54",
 ]
 test = [
   { include-group = "test-base" },
@@ -115,7 +115,7 @@ docs = [
   "mqt-core[pennylane2,qiskit]>=4.3",
   "myst-nb>=1.4",
   "qiskit>=2.5",
-  "qiskit-ibm-runtime>=0.50,<0.53",
+  "qiskit-ibm-runtime>=0.50,<0.54",
   "sphinx>=9.0.4",
   "sphinx-autoapi>=3.6.1",
   "sphinx-copybutton>=0.5.2",
