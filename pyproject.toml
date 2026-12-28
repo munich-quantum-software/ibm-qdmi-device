@@ -182,6 +182,9 @@ cache-keys = [
   { file = "cmake/**/*" },
 ]
 
+[tool.uv.dependency-groups]
+docs = { requires-python = ">=3.14" }
+
 
 [tool.cibuildwheel]
 build = "cp3*"
