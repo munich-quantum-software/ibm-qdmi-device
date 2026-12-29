@@ -10,6 +10,11 @@ releases may include breaking changes.
 
 ## [Unreleased]
 
+### Changed
+
+- ⚡ Build Sampler histograms on demand so shots-only reads skip binning
+  ([#200]) ([**@marcelwa**])
+
 ## [1.2.0] - 2026-12-22
 
 ### Added
@@ -206,6 +211,7 @@ _This is the initial release of the IBM QDMI Device._
 
 <!-- PR links (sorted by PR number in descending order) -->
 
+[#200]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/200
 [#186]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/186
 [#177]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/177
 [#176]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/176
