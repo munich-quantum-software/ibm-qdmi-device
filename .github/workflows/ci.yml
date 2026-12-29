@@ -25,7 +25,13 @@ jobs:
           "cpp-tests": [".github/workflows/cpp-*.yml", ".github/workflows/live-tests.yml"],
           "cpp-linter": [".github/workflows/cpp-*.yml"],
           "python-tests": [".github/workflows/live-tests.yml", "test/fixtures/**"],
-          "python-linter": ["test/fixtures/**"]
+          "python-linter": ["test/fixtures/**"],
+          "cd": [
+            "pyproject.toml",
+            "test/python/test_init.py",
+            "test/python/test_offline_service.py",
+            "test/integration/**/*.py"
+          ]
         }
     permissions:
       pull-requests: read

@@ -26,7 +26,13 @@ jobs:
             ".github/workflows/cpp-*.yml",
             ".github/workflows/live-tests.yml"
           ],
-          "cd": [".github/workflows/ci-macos.yml"]
+          "cd": [
+            ".github/workflows/ci-macos.yml",
+            "pyproject.toml",
+            "test/python/test_init.py",
+            "test/python/test_offline_service.py",
+            "test/integration/**/*.py"
+          ]
         }
     permissions:
       pull-requests: read
