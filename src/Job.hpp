@@ -48,10 +48,13 @@ std::vector<Register> qpyRegisters(const std::string& program,
 std::string encodeQpy(const std::string& program);
 /// Decode IBM's transport back to the original QPY bytes.
 std::string decodeQpy(const std::string& encoded);
-struct Results {
-  std::string shots;
+struct Histogram {
   std::string keys;
   std::vector<std::size_t> counts;
+};
+struct Results {
+  std::string shots;
+  std::optional<Histogram> histogram;
 };
 Results decodeResults(const nlohmann::json& data,
                       const std::vector<Register>& registers,
@@ -69,7 +72,8 @@ public:
   void retrieve(const std::string& remoteId);
   QDMI_Job_Status check(Deadline deadline = Deadline::max());
   void cancel();
-  const Results& results(std::size_t index);
+  const Results& results(std::size_t index,
+                         QDMI_Job_Result result = QDMI_JOB_RESULT_SHOTS);
   const std::string& executorResults();
   [[nodiscard]] bool configurable() const;
 

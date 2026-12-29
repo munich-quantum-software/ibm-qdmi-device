@@ -138,8 +138,7 @@ TEST(Results, PreservesShotsAndClassicalBitOrder) {
   const auto decoded = ibm::decodeResults(results()["results"][0],
                                           ibm::outputRegisters(PROGRAM), 3);
   EXPECT_EQ(decoded.shots, "101,000,101");
-  EXPECT_EQ(decoded.keys, "000,101");
-  EXPECT_EQ(decoded.counts, (std::vector<std::size_t>{1, 2}));
+  EXPECT_FALSE(decoded.histogram);
 }
 
 TEST(Job, RejectsExcessiveRetrievedExecutionsBeforeDecodingQpy) {
@@ -244,7 +243,10 @@ TEST(Job, SubmitsOnceCachesResultsAndRetrieves) {
   service.status = "Completed";
   EXPECT_EQ(job.results(0).shots, "101,000,101");
   const auto requestCount = service.requests.size();
-  EXPECT_EQ(job.results(0).counts, (std::vector<std::size_t>{1, 2}));
+  const auto& histogram = job.results(0, QDMI_JOB_RESULT_HIST_VALUES).histogram;
+  ASSERT_TRUE(histogram);
+  EXPECT_EQ(histogram->counts, (std::vector<std::size_t>{1, 2}));
+  EXPECT_EQ(histogram->keys, "000,101");
   EXPECT_EQ(service.requests.size(), requestCount);
   ibm::Job retrieved(auth, "ibm_test", 2);
   retrieved.retrieve(job.id);
@@ -419,7 +421,16 @@ TEST(Job, MultipleProgramsAreAtomicOrderedAndRetrieved) {
   EXPECT_EQ(job.results(1).shots, "0,1,0");
   EXPECT_EQ(job.results(0).shots, "101,000,101");
   const auto requests = service.requests.size();
-  EXPECT_EQ(job.results(1).keys, "0,1");
+  EXPECT_FALSE(job.results(1).histogram);
+  const auto& histogram = job.results(1, QDMI_JOB_RESULT_HIST_KEYS).histogram;
+  ASSERT_TRUE(histogram);
+  EXPECT_EQ(histogram->keys, "0,1");
+  EXPECT_EQ(histogram->counts, (std::vector<std::size_t>{2, 1}));
+  EXPECT_FALSE(job.results(0).histogram);
+  const auto* counts = histogram->counts.data();
+  const auto& repeated = job.results(1, QDMI_JOB_RESULT_HIST_VALUES).histogram;
+  ASSERT_TRUE(repeated);
+  EXPECT_EQ(repeated->counts.data(), counts);
   EXPECT_EQ(service.requests.size(), requests);
   ibm::Job restored(auth, "ibm_test", 2);
   restored.retrieve(job.id);

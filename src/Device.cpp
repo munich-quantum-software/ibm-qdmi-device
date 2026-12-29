@@ -673,14 +673,14 @@ int IBM_QDMI_device_job_get_results(IBM_QDMI_Device_Job handle,
                 result == QDMI_JOB_RESULT_HIST_KEYS ||
                 result == QDMI_JOB_RESULT_HIST_VALUES,
             QDMI_ERROR_NOTSUPPORTED);
-    const auto& data = owned->job.results(index);
+    const auto& data = owned->job.results(index, result);
     if (result == QDMI_JOB_RESULT_SHOTS) {
       return copyString(data.shots, size, value, sizeRet);
     }
     if (result == QDMI_JOB_RESULT_HIST_KEYS) {
-      return copyString(data.keys, size, value, sizeRet);
+      return copyString(data.histogram->keys, size, value, sizeRet);
     }
-    return copyList(data.counts, size, value, sizeRet);
+    return copyList(data.histogram->counts, size, value, sizeRet);
   });
 }
 void IBM_QDMI_device_job_free(IBM_QDMI_Device_Job handle) {
