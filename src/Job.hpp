@@ -54,7 +54,10 @@ struct Histogram {
 };
 struct Results {
   std::string shots;
-  std::optional<Histogram> histogram;
+  [[nodiscard]] const Histogram& histogram() const;
+
+private:
+  mutable std::optional<Histogram> cachedHistogram;
 };
 Results decodeResults(const nlohmann::json& data,
                       const std::vector<Register>& registers,
@@ -72,8 +75,7 @@ public:
   void retrieve(const std::string& remoteId);
   QDMI_Job_Status check(Deadline deadline = Deadline::max());
   void cancel();
-  const Results& results(std::size_t index,
-                         QDMI_Job_Result result = QDMI_JOB_RESULT_SHOTS);
+  const Results& results(std::size_t index);
   const std::string& executorResults();
   [[nodiscard]] bool configurable() const;
 

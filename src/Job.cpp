@@ -139,6 +139,13 @@ Histogram buildHistogram(std::string_view shots) {
 }
 } // namespace
 
+const Histogram& Results::histogram() const {
+  if (!cachedHistogram) {
+    cachedHistogram = buildHistogram(shots);
+  }
+  return *cachedHistogram;
+}
+
 Results decodeResults(const nlohmann::json& data,
                       const std::vector<Register>& registers,
                       std::size_t shots) {
@@ -409,7 +416,7 @@ void Job::cancel() {
   checkResponse(response);
   throw Failure{QDMI_ERROR_FATAL};
 }
-const Results& Job::results(std::size_t index, QDMI_Job_Result result) {
+const Results& Job::results(std::size_t index) {
   require(index < programs.size(), QDMI_ERROR_OUTOFRANGE);
   require(format != IBM_QDMI_PROGRAM_FORMAT_EXECUTOR, QDMI_ERROR_NOTSUPPORTED);
   const auto current = check();
@@ -437,11 +444,7 @@ const Results& Job::results(std::size_t index, QDMI_Job_Result result) {
     }
     cached = std::move(decoded);
   }
-  auto& data = cached->at(index);
-  if (result != QDMI_JOB_RESULT_SHOTS && !data.histogram) {
-    data.histogram = buildHistogram(data.shots);
-  }
-  return data;
+  return cached->at(index);
 }
 const std::string& Job::executorResults() {
   require(format == IBM_QDMI_PROGRAM_FORMAT_EXECUTOR, QDMI_ERROR_NOTSUPPORTED);
