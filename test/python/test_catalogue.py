@@ -144,24 +144,34 @@ print('installed driver passed')
 @pytest.mark.parametrize(
     ("option", "expected"),
     [
-        ("", "--catalog_path"),
-        ("include_dir", str(qdmi.IBM_QDMI_INCLUDE_DIR)),
-        ("cmake_dir", str(qdmi.IBM_QDMI_CMAKE_DIR)),
-        ("lib_path", str(qdmi.IBM_QDMI_LIBRARY_PATH)),
-        ("catalog_path", str(qdmi.IBM_QDMI_CATALOG_PATH)),
+        ("--include_dir", qdmi.IBM_QDMI_INCLUDE_DIR),
+        ("--cmake_dir", qdmi.IBM_QDMI_CMAKE_DIR),
+        ("--lib_path", qdmi.IBM_QDMI_LIBRARY_PATH),
+        ("--catalog_path", qdmi.IBM_QDMI_CATALOG_PATH),
     ],
 )
 def test_information_cli(
-    option: str, expected: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    option: str, expected: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """The CLI reports the installed package's paths and help."""
-    monkeypatch.setattr(sys, "argv", ["ibm-qdmi", *([f"--{option}"] if option else [])])
+    """Print only the requested path."""
+    monkeypatch.setattr(sys, "argv", ["ibm-qdmi", option])
     main()
-    output = capsys.readouterr().out
-    if option:
-        assert output.strip() == expected
-    else:
-        assert expected in output
+    assert capsys.readouterr().out.strip() == str(expected)
+
+
+def test_cli_help(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    """Show the available options when called without arguments."""
+    monkeypatch.setattr(sys, "argv", ["ibm-qdmi"])
+    main()
+    assert "--catalog_path" in capsys.readouterr().out
+
+
+def test_cli_exclusive_paths(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Reject requests for more than one path."""
+    monkeypatch.setattr(sys, "argv", ["ibm-qdmi", "--include_dir", "--lib_path"])
+    with pytest.raises(SystemExit) as exc:
+        main()
+    assert exc.value.code == 2
 
 
 def test_installed_cli_entry_points() -> None:

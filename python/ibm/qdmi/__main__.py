@@ -20,7 +20,7 @@
 from __future__ import annotations
 
 import argparse
-import importlib.metadata
+from importlib.metadata import version
 
 from . import (
     IBM_QDMI_CATALOG_PATH,
@@ -34,14 +34,14 @@ def main() -> None:
     """Print the selected installed path or package version."""
     parser = argparse.ArgumentParser(prog="ibm-qdmi", description=__doc__)
     options = parser.add_mutually_exclusive_group()
-    options.add_argument("--version", action="version", version=importlib.metadata.version("ibm-qdmi"))
+    options.add_argument("--version", action="version", version=version("ibm-qdmi"))
     for option, path, resource in (
-        ("include_dir", IBM_QDMI_INCLUDE_DIR, "C and C++ headers"),
-        ("cmake_dir", IBM_QDMI_CMAKE_DIR, "CMake package directory"),
-        ("lib_path", IBM_QDMI_LIBRARY_PATH, "native device library"),
-        ("catalog_path", IBM_QDMI_CATALOG_PATH, "device catalogue"),
+        ("--include_dir", IBM_QDMI_INCLUDE_DIR, "C and C++ headers"),
+        ("--cmake_dir", IBM_QDMI_CMAKE_DIR, "CMake package directory"),
+        ("--lib_path", IBM_QDMI_LIBRARY_PATH, "native device library"),
+        ("--catalog_path", IBM_QDMI_CATALOG_PATH, "device catalogue"),
     ):
-        options.add_argument(f"--{option}", dest="path", action="store_const", const=path, help=resource)
+        options.add_argument(option, dest="path", action="store_const", const=path, help=resource)
     args = parser.parse_args()
     if args.path is None:
         parser.print_help()

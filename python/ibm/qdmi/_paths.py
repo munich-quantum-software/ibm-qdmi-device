@@ -23,18 +23,21 @@ import sys
 from importlib.metadata import distribution
 from pathlib import Path
 
+
+def library_path(data: Path, platform: str) -> Path:
+    """Return the expected library path, allowing for the MinGW DLL prefix."""
+    if platform == "win32":
+        dll = data / "bin" / "ibm-qdmi-device.dll"
+        mingw = dll.with_name("libibm-qdmi-device.dll")
+        return mingw if not dll.is_file() and mingw.is_file() else dll
+    suffix = "dylib" if platform == "darwin" else "so"
+    return data / "lib" / f"libibm-qdmi-device.{suffix}"
+
+
 IBM_QDMI_DEVICE_ID = "ibm.default"
 IBM_QDMI_PREFIX = "IBM"
 _DATA = Path(str(distribution("ibm-qdmi").locate_file("ibm/qdmi/data"))).resolve()
 IBM_QDMI_INCLUDE_DIR = _DATA / "include"
 IBM_QDMI_CMAKE_DIR = _DATA / "share" / "cmake"
-_LIBRARY_DIR = _DATA / ("bin" if sys.platform == "win32" else "lib")
-if sys.platform == "win32":
-    _LIBRARY_NAMES = ("ibm-qdmi-device.dll", "libibm-qdmi-device.dll")
-else:
-    _LIBRARY_NAMES = ("libibm-qdmi-device." + ("dylib" if sys.platform == "darwin" else "so"),)
-IBM_QDMI_LIBRARY_PATH = next(
-    (_LIBRARY_DIR / name for name in _LIBRARY_NAMES if (_LIBRARY_DIR / name).is_file()),
-    _LIBRARY_DIR / _LIBRARY_NAMES[0],
-)
-IBM_QDMI_CATALOG_PATH = _LIBRARY_DIR / "ibm-qdmi-device.qdmi.json"
+IBM_QDMI_LIBRARY_PATH = library_path(_DATA, sys.platform)
+IBM_QDMI_CATALOG_PATH = IBM_QDMI_LIBRARY_PATH.with_name("ibm-qdmi-device.qdmi.json")
