@@ -22,8 +22,13 @@ from __future__ import annotations
 import ctypes
 import sys
 from importlib import resources
+from typing import TYPE_CHECKING
 
 from ibm import qdmi
+from ibm.qdmi._paths import library_path  # ruff: ignore[import-private-name] Test DLL selection on every host.
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_installed_artifacts() -> None:
@@ -50,3 +55,15 @@ def test_native_library_loads() -> None:
         assert library == data.joinpath("lib", f"libibm-qdmi-device.{suffix}")
     native = ctypes.CDLL(str(library))
     assert callable(native.IBM_QDMI_device_initialize)
+
+
+def test_windows_library_path(tmp_path: Path) -> None:
+    """Prefer the standard DLL and use the MinGW name only when available."""
+    dll = tmp_path / "bin" / "ibm-qdmi-device.dll"
+    mingw = dll.with_name("libibm-qdmi-device.dll")
+    assert library_path(tmp_path, "win32") == dll
+    dll.parent.mkdir()
+    mingw.touch()
+    assert library_path(tmp_path, "win32") == mingw
+    dll.touch()
+    assert library_path(tmp_path, "win32") == dll
