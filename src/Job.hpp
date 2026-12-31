@@ -48,10 +48,16 @@ std::vector<Register> qpyRegisters(const std::string& program,
 std::string encodeQpy(const std::string& program);
 /// Decode IBM's transport back to the original QPY bytes.
 std::string decodeQpy(const std::string& encoded);
-struct Results {
-  std::string shots;
+struct Histogram {
   std::string keys;
   std::vector<std::size_t> counts;
+};
+struct Results {
+  std::string shots;
+  [[nodiscard]] const Histogram& histogram() const;
+
+private:
+  mutable std::optional<Histogram> cachedHistogram;
 };
 Results decodeResults(const nlohmann::json& data,
                       const std::vector<Register>& registers,

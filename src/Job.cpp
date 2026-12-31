@@ -35,7 +35,9 @@
 #include <cstdint>
 #include <limits>
 #include <map>
+#include <ranges>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -116,13 +118,33 @@ void checkSamplerExecutions(std::size_t count, std::size_t shots) {
   // IBM limits each Sampler job to ten million circuit executions.
   require(count <= 10'000'000 / shots, QDMI_ERROR_NOTSUPPORTED);
 }
-void append(std::string& destination, const std::string& value) {
+void append(std::string& destination, std::string_view value) {
   if (!destination.empty()) {
     destination += ',';
   }
   destination += value;
 }
+Histogram buildHistogram(std::string_view shots) {
+  std::map<std::string_view, std::size_t> bins;
+  for (const auto sample : shots | std::views::split(',')) {
+    ++bins[std::string_view{sample.begin(), sample.end()}];
+  }
+  Histogram histogram;
+  histogram.counts.reserve(bins.size());
+  for (const auto& [key, count] : bins) {
+    append(histogram.keys, key);
+    histogram.counts.push_back(count);
+  }
+  return histogram;
+}
 } // namespace
+
+const Histogram& Results::histogram() const {
+  if (!cachedHistogram) {
+    cachedHistogram = buildHistogram(shots);
+  }
+  return *cachedHistogram;
+}
 
 Results decodeResults(const nlohmann::json& data,
                       const std::vector<Register>& registers,
@@ -146,14 +168,8 @@ Results decodeResults(const nlohmann::json& data,
     }
   }
   Results result;
-  std::map<std::string, std::size_t> histogram;
   for (const auto& sample : samples) {
     append(result.shots, sample);
-    ++histogram[sample];
-  }
-  for (const auto& [key, count] : histogram) {
-    append(result.keys, key);
-    result.counts.push_back(count);
   }
   return result;
 }
