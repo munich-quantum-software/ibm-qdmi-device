@@ -20,10 +20,7 @@
 from __future__ import annotations
 
 import ctypes
-import sys
 from contextlib import contextmanager
-from importlib import resources
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 from ibm import qdmi
@@ -176,21 +173,10 @@ def load_native(library_path: str | None = None) -> Generator[Native, None, None
     Yields:
         The initialized native interface.
     """
-    data = resources.files(qdmi).joinpath("data")
-    if library_path is not None:
-        library = Path(library_path)
-    elif sys.platform == "win32":
-        library = next(
-            path
-            for path in data.joinpath("bin").iterdir()
-            if path.name in {"ibm-qdmi-device.dll", "libibm-qdmi-device.dll"}
-        )
-    else:
-        library = data.joinpath("lib", "libibm-qdmi-device." + ("dylib" if sys.platform == "darwin" else "so"))
-    with resources.as_file(library) as path:
-        api = Native(str(path))
-        check(api.initialize(), "device initialization")
-        try:
-            yield api
-        finally:
-            check(api.finalize(), "device finalization")
+    path = str(qdmi.IBM_QDMI_LIBRARY_PATH) if library_path is None else library_path
+    api = Native(path)
+    check(api.initialize(), "device initialization")
+    try:
+        yield api
+    finally:
+        check(api.finalize(), "device finalization")

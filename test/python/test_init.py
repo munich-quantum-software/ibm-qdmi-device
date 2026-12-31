@@ -41,17 +41,12 @@ def test_installed_artifacts() -> None:
 def test_native_library_loads() -> None:
     """The packaged library can be loaded without a backend SDK."""
     data = resources.files(qdmi).joinpath("data")
+    library = qdmi.IBM_QDMI_LIBRARY_PATH
     if sys.platform == "win32":
-        libraries = [
-            path
-            for path in data.joinpath("bin").iterdir()
-            if path.name in {"ibm-qdmi-device.dll", "libibm-qdmi-device.dll"}
-        ]
-        assert len(libraries) == 1
-        library = libraries[0]
-    elif sys.platform == "darwin":
-        library = data.joinpath("lib", "libibm-qdmi-device.dylib")
+        names = {"ibm-qdmi-device.dll", "libibm-qdmi-device.dll"}
+        assert [path for path in data.joinpath("bin").iterdir() if path.name in names] == [library]
     else:
-        library = data.joinpath("lib", "libibm-qdmi-device.so")
-    with resources.as_file(library) as path:
-        ctypes.CDLL(str(path))
+        suffix = "dylib" if sys.platform == "darwin" else "so"
+        assert library == data.joinpath("lib", f"libibm-qdmi-device.{suffix}")
+    native = ctypes.CDLL(str(library))
+    assert callable(native.IBM_QDMI_device_initialize)

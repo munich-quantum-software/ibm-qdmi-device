@@ -28,13 +28,12 @@ IBM_QDMI_PREFIX = "IBM"
 _DATA = Path(str(distribution("ibm-qdmi").locate_file("ibm/qdmi/data"))).resolve()
 IBM_QDMI_INCLUDE_DIR = _DATA / "include"
 IBM_QDMI_CMAKE_DIR = _DATA / "share" / "cmake"
-_LIBRARY_DIR = _DATA / ("bin" if sys.platform == "win32" else "lib")
+
 if sys.platform == "win32":
-    _LIBRARY_NAMES = ("ibm-qdmi-device.dll", "libibm-qdmi-device.dll")
+    _dll = _DATA / "bin" / "ibm-qdmi-device.dll"
+    _mingw = _dll.with_name("libibm-qdmi-device.dll")
+    IBM_QDMI_LIBRARY_PATH = _mingw if not _dll.is_file() and _mingw.is_file() else _dll
 else:
-    _LIBRARY_NAMES = ("libibm-qdmi-device." + ("dylib" if sys.platform == "darwin" else "so"),)
-IBM_QDMI_LIBRARY_PATH = next(
-    (_LIBRARY_DIR / name for name in _LIBRARY_NAMES if (_LIBRARY_DIR / name).is_file()),
-    _LIBRARY_DIR / _LIBRARY_NAMES[0],
-)
-IBM_QDMI_CATALOG_PATH = _LIBRARY_DIR / "ibm-qdmi-device.qdmi.json"
+    _suffix = "dylib" if sys.platform == "darwin" else "so"
+    IBM_QDMI_LIBRARY_PATH = _DATA / "lib" / f"libibm-qdmi-device.{_suffix}"
+IBM_QDMI_CATALOG_PATH = IBM_QDMI_LIBRARY_PATH.with_name("ibm-qdmi-device.qdmi.json")
