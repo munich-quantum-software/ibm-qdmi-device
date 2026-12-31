@@ -13,7 +13,7 @@ releases may include breaking changes.
 ### Added
 
 - ✨ Read device status and queue length in one IBM backend request with
-  `QDMI_DEVICE_PROPERTY_STATUSSNAPSHOT`
+  `QDMI_DEVICE_PROPERTY_STATUSSNAPSHOT` ([#202]) ([**@burgholzer**])
 
 ## [1.2.0] - 2026-12-22
 
@@ -211,6 +211,7 @@ _This is the initial release of the IBM QDMI Device._
 
 <!-- PR links (sorted by PR number in descending order) -->
 
+[#202]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/202
 [#186]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/186
 [#177]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/177
 [#176]: https://github.com/munich-quantum-software/ibm-qdmi-device/pull/176
