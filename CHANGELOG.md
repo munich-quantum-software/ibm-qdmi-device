@@ -10,6 +10,11 @@ releases may include breaking changes.
 
 ## [Unreleased]
 
+### Added
+
+- ✨ Read device status and queue length in one IBM backend request with
+  `QDMI_DEVICE_PROPERTY_STATUSSNAPSHOT`
+
 ## [1.2.0] - 2026-12-22
 
 ### Added
