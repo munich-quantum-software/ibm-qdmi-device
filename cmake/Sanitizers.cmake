@@ -1,4 +1,3 @@
-# Copyright (c) 2025 - 2026 IQM Finland Oy
 # Copyright (c) 2026 - 2027 Munich Quantum Software Company GmbH
 # All rights reserved.
 #
