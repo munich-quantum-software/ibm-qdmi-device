@@ -1,4 +1,4 @@
-# Copyright (c) 2025 - 2026 Munich Quantum Software Company GmbH
+# Copyright (c) 2026 - 2027 Munich Quantum Software Company GmbH
 # All rights reserved.
 #
 # Licensed under the Apache License v2.0 with LLVM Exceptions (the "License");
@@ -34,7 +34,7 @@ if TYPE_CHECKING:
 
 project = "IBM QDMI Device"
 author = "Munich Quantum Software Company GmbH"
-project_copyright = "2025 - 2026 Munich Quantum Software Company GmbH"
+project_copyright = "2026 - 2027 Munich Quantum Software Company GmbH"
 repository = "https://github.com/munich-quantum-software/ibm-qdmi-device/"
 version = importlib.metadata.version("ibm-qdmi")
 device_export = "IBM_QDMI_EXPORT"
