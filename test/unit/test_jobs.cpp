@@ -22,6 +22,7 @@
 #include "Auth.hpp"
 #include "Http.hpp"
 #include "Job.hpp"
+#include "Storage.hpp"
 
 #include "gtest/gtest.h"
 #include "nlohmann/json.hpp"
@@ -140,6 +141,45 @@ TEST(Results, PreservesShotsAndClassicalBitOrder) {
   EXPECT_EQ(decoded.shots, "101,000,101");
   EXPECT_EQ(decoded.keys, "000,101");
   EXPECT_EQ(decoded.counts, (std::vector<std::size_t>{1, 2}));
+}
+
+TEST(QuantumSystem, SignsClientAndServiceEndpointsWithoutLeakingSecrets) {
+  const ibm::StorageConfiguration config{
+      .endpoint = "http://127.0.0.1:9000",
+      .bucket = "synthetic",
+      .region = "us-east-1",
+      .accessKey = "synthetic-access",
+      .secretKey = "synthetic-secret",
+      .sessionToken = "synthetic-token",
+      .serviceEndpoint = "http://localhost:9000",
+  };
+  const auto request = ibm::prepareStorageSubmission(config);
+  const auto download =
+      ibm::storageUrl(config, "input_" + request.id + ".json");
+  EXPECT_NE(download, request.inputPut);
+  EXPECT_NE(download, request.descriptors.front().second);
+  for (const auto* url : {
+           &download,
+           &request.inputPut,
+           &request.descriptors.front().second,
+           &request.descriptors.back().second,
+       }) {
+    EXPECT_NE(url->find("X-Amz-Expires=86400"), std::string::npos);
+    EXPECT_NE(url->find("X-Amz-Security-Token=synthetic-token"),
+              std::string::npos);
+    EXPECT_NE(url->find("X-Amz-Credential=synthetic-access%2F"),
+              std::string::npos);
+    EXPECT_EQ(url->find("synthetic-secret"), std::string::npos);
+    const auto header = url->find("X-Amz-SignedHeaders=");
+    ASSERT_NE(header, std::string::npos);
+    EXPECT_EQ(url->substr(header, url->find('&', header) - header),
+              "X-Amz-SignedHeaders=host");
+  }
+  for (const auto* bucket : {"data--x-s3", "data--use1-az1--x-s3"}) {
+    auto express = config;
+    express.bucket = bucket;
+    EXPECT_THROW((void)ibm::storageUrl(express, "input_id.json"), ibm::Failure);
+  }
 }
 
 TEST(Job, RejectsExcessiveRetrievedExecutionsBeforeDecodingQpy) {

@@ -73,7 +73,9 @@ require macOS 13.3 or newer.
 
 Building requires a C++20 compiler, CMake 3.28 or newer, Git, and Python 3.11.5
 or newer for Python packaging. Linux builds require OpenSSL development headers.
-Dependency downloads need network access.
+Dependency downloads need network access. On Windows, use a short
+`FETCHCONTENT_BASE_DIR` for the nested AWS CRT checkouts when building from a
+deeply nested directory.
 
 Clone the repository and build the native package:
 
