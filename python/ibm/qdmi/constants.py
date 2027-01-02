@@ -30,6 +30,8 @@ class SessionParameter:
 
     #: IBM Cloud instance CRN for the session.
     INSTANCE_CRN: Final = CustomSessionParameter.CUSTOM2
+    ACCESS_MODE: Final = CustomSessionParameter.CUSTOM4
+    STORAGE_CONFIG: Final = CustomSessionParameter.CUSTOM5
 
 
 class JobParameter:
