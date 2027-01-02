@@ -33,6 +33,48 @@ covers the client interface and shared types.
 before initializing a session. The [device catalogue](device_catalog.md) lists
 the available IDs.
 
+For on-premises deployments, see [Quantum System](#quantum-system-api).
+
+### Quantum System API
+
+Set `IBM_QDMI_DEVICE_SESSION_PARAMETER_ACCESS_MODE` (`CUSTOM4`) to
+`quantum-system`. Set the backend, service identifier (`INSTANCE_CRN`), API key
+or key file, API root and full IAM token URL explicitly. Cloud environment
+defaults do not apply. Requests use the deployment's default API version. The
+service identifier need not be a cloud CRN.
+
+Set `IBM_QDMI_DEVICE_SESSION_PARAMETER_STORAGE_CONFIG` (`CUSTOM5`) to the path
+of a private UTF-8 JSON file with these fields.
+
+| Field                      | Meaning                                              |
+| -------------------------- | ---------------------------------------------------- |
+| `endpoint`                 | S3-compatible endpoint reachable from the client.    |
+| `bucket`                   | Existing bucket; the device does not create buckets. |
+| `region`                   | Region used for S3 signing.                          |
+| `access_key`, `secret_key` | Credentials supplied by the administrator.           |
+| `session_token`            | Optional token for temporary S3 credentials.         |
+| `service_endpoint`         | Optional S3 endpoint reachable from the QPU service. |
+
+The device snapshots the file during session initialization. Keep it outside
+version control and restrict its permissions. Credentials and signed URLs are
+never exposed through device diagnostics. Signing uses the credentials in this
+file. Production endpoints require HTTPS. HTTP is restricted to loopback
+testing. Use canonical URL paths. The signer rejects escapes that change the
+path, such as an encoded slash.
+
+The device uploads Sampler parameters, submits storage descriptors, and reads
+results through S3. Objects use `input_<job-id>.json` and
+`results_<job-id>.json`. Retrieval expects this naming convention. Presigned
+URLs last 24 hours. Temporary credentials may expire sooner. Keep the URLs and
+credentials valid throughout queueing and execution. Storage must remain
+available through retrieval. Configure bucket lifecycle rules for retention;
+freeing a QDMI handle deletes neither jobs nor objects.
+
+Quantum System mode supports OpenQASM 3 and QPY 17 Sampler jobs. Executor is
+unsupported and rejected before storage access. Backend status uses the
+service's backend details; queue length is unsupported. Cloud program formats,
+queue queries, and execution behavior remain unchanged.
+
 ## Query behavior
 
 Initialization reads backend configuration and calibration properties into a
@@ -221,8 +263,10 @@ circuit list and classified measurements. Twirling is disabled; dynamical
 decoupling is disabled by default and can be configured
 [per job](#dynamical-decoupling). Submission is never automatically retried,
 including after an authentication failure or a lost response. A failed
-submission freezes that handle. An ambiguous response may mean IBM accepted the
-job; inspect the platform before creating a replacement.
+submission freezes the handle for resubmission. A Quantum System job retains its
+ID when the service may have accepted it, such as after a lost response, an
+unexpected 2xx response, or a 5xx error. Check or cancel the known job ID
+through the same handle before creating a replacement.
 
 Job ID, format, shots, and program count
 (`QDMI_DEVICE_JOB_PROPERTY_PROGRAMSNUM`) are queryable.

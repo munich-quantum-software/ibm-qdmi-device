@@ -20,6 +20,7 @@
 #pragma once
 
 #include "Http.hpp"
+#include "Storage.hpp"
 
 #include <atomic>
 #include <chrono>
@@ -37,12 +38,15 @@ struct Configuration {
   std::string backend;
   std::string crn;
   std::string baseUrl;
-  std::string authUrl = "https://iam.cloud.ibm.com/identity/token";
+  std::optional<std::string> authUrl;
   std::optional<std::string> authFile;
   std::chrono::milliseconds requestTimeout{30000};
   bool apiKeyConfigured = false;
   bool backendConfigured = false;
   bool crnConfigured = false;
+  std::string accessMode = "cloud";
+  std::optional<std::string> storageFile;
+  std::optional<StorageConfiguration> storage;
 };
 /// Resolve and validate a copy; unsuccessful initialization does not mutate
 /// inputs.
@@ -56,11 +60,15 @@ public:
       std::function<void(Deadline)> sleepUntil = internal::hooks().sleepUntil);
   std::string get(const std::string& resource,
                   Deadline deadline = Deadline::max());
+  [[nodiscard]] bool quantumSystem() const;
+  std::string storageGet(const std::string& key,
+                         Deadline deadline = Deadline::max());
+  void storagePut(std::string url, std::string body);
+  [[nodiscard]] StorageSubmission prepareStorageSubmission();
   /// GET retries transient failures twice and refreshes once after 401.
   /// Authentication, retries, and backoff share one timeout. POST is sent once.
   Response request(const std::string& resource, bool post = false,
-                   const std::string& body = {},
-                   Deadline deadline = Deadline::max());
+                   std::string body = {}, Deadline deadline = Deadline::max());
 
 private:
   struct Token {
@@ -68,6 +76,8 @@ private:
     Deadline expires;
     std::atomic<bool> valid{true};
   };
+  Response sendRequest(Request message, Deadline deadline,
+                       std::shared_ptr<Token> token = {});
   std::shared_ptr<Token> acquireToken(Deadline deadline);
   std::shared_ptr<Token> refresh(Deadline deadline);
   [[nodiscard]] std::chrono::milliseconds remaining(Deadline deadline) const;
