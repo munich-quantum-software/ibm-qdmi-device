@@ -288,6 +288,37 @@ TEST_F(DeviceTest, LeavesTimingUnsupportedWithInvalidAlignment) {
             QDMI_ERROR_NOTSUPPORTED);
 }
 
+TEST_F(DeviceTest, StatusSnapshotUsesOneResponsePerRead) {
+  ASSERT_EQ(initialize(), QDMI_SUCCESS);
+  const auto before = http.requests().size();
+  QDMI_Device_Status_Snapshot result{};
+  const auto query = [&](std::size_t size, void* value, std::size_t* sizeRet) {
+    return IBM_QDMI_device_session_query_device_property(
+        session, QDMI_DEVICE_PROPERTY_STATUSSNAPSHOT, size, value, sizeRet);
+  };
+  std::size_t bytes = 0;
+  ASSERT_EQ(query(0, nullptr, &bytes), QDMI_SUCCESS);
+  ASSERT_EQ(bytes, sizeof(result));
+  ASSERT_EQ(query(bytes - 1, &result, nullptr), QDMI_ERROR_INVALIDARGUMENT);
+  EXPECT_EQ(http.requests().size(), before);
+
+  http.queue("/status",
+             {.status = 200, .body = R"({"state":true,"length_queue":0})"});
+  ASSERT_EQ(query(bytes, &result, nullptr), QDMI_SUCCESS);
+  EXPECT_EQ(result.has_status, 1);
+  EXPECT_EQ(result.status, QDMI_DEVICE_STATUS_IDLE);
+  EXPECT_EQ(result.has_queue_length, 1);
+  EXPECT_EQ(result.queue_length, 0U);
+  EXPECT_EQ(http.requests().size(), before + 1);
+
+  http.queue("/status", {.status = 200, .body = R"({"length_queue":4})"});
+  ASSERT_EQ(query(bytes, &result, nullptr), QDMI_SUCCESS);
+  EXPECT_EQ(result.has_status, 0);
+  EXPECT_EQ(result.has_queue_length, 1);
+  EXPECT_EQ(result.queue_length, 4U);
+  EXPECT_EQ(http.requests().size(), before + 2);
+}
+
 TEST_F(DeviceTest, StatusAndQueueLengthRefreshFromBackend) {
   ASSERT_EQ(initialize(), QDMI_SUCCESS);
   for (const auto& [body, expected] :

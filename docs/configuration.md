@@ -26,6 +26,16 @@ device = open_device("ibm.berlin", request_timeout_ms=30_000)
 parameters = job_parameters(max_execution_time=120)
 ```
 
+With
+[MQT Core's status snapshot API](https://github.com/munich-quantum-toolkit/core/pull/4226),
+one backend status request supplies both observations. A missing field is
+`None`. A queue length of zero means the queue is empty.
+
+```python
+snapshot = device.status_snapshot()
+print(snapshot.status, snapshot.queue_length)
+```
+
 To get counts in program order for a gate circuit or
 [a supported QIR program](https://mqt.readthedocs.io/projects/core/latest/mlir/mqt_compiler_collection.html#compile-a-qir-program),
 call

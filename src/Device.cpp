@@ -423,7 +423,12 @@ int IBM_QDMI_device_session_query_device_property(
       return copyList(coupling, size, value, sizeRet);
     }
     case QDMI_DEVICE_PROPERTY_STATUS:
-    case QDMI_DEVICE_PROPERTY_QUEUELENGTH: {
+    case QDMI_DEVICE_PROPERTY_QUEUELENGTH:
+    case QDMI_DEVICE_PROPERTY_STATUSSNAPSHOT: {
+      if (property == QDMI_DEVICE_PROPERTY_STATUSSNAPSHOT &&
+          (value == nullptr || size < sizeof(QDMI_Device_Status_Snapshot))) {
+        return copyValue(QDMI_Device_Status_Snapshot{}, size, value, sizeRet);
+      }
       auto* auth = session->auth.get();
       const auto path = resource(*session, "status");
       lock.unlock();
@@ -432,12 +437,22 @@ int IBM_QDMI_device_session_query_device_property(
       if (property == QDMI_DEVICE_PROPERTY_QUEUELENGTH) {
         return copyValue(status.queue, size, value, sizeRet);
       }
-      require(status.available.has_value(), QDMI_ERROR_NOTSUPPORTED);
       auto deviceStatus = QDMI_DEVICE_STATUS_OFFLINE;
-      if (*status.available) {
+      if (status.available.value_or(false)) {
         deviceStatus = status.queue == 0 ? QDMI_DEVICE_STATUS_IDLE
                                          : QDMI_DEVICE_STATUS_BUSY;
       }
+      if (property == QDMI_DEVICE_PROPERTY_STATUSSNAPSHOT) {
+        const QDMI_Device_Status_Snapshot snapshot{
+            .status = deviceStatus,
+            .has_status =
+                static_cast<std::uint8_t>(status.available.has_value()),
+            .has_queue_length = 1,
+            .queue_length = status.queue,
+        };
+        return copyValue(snapshot, size, value, sizeRet);
+      }
+      require(status.available.has_value(), QDMI_ERROR_NOTSUPPORTED);
       return copyValue(deviceStatus, size, value, sizeRet);
     }
     default:

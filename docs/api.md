@@ -13,13 +13,13 @@ language_info:
 
 ## Native interface
 
-The library implements the IBM-prefixed QDMI 1.4.1 device interface: device
-lifecycle, sessions, metadata queries, and jobs. Supported program formats are
-OpenQASM 3, QPY, and the [Executor extension](api.md#executor-extension).
-Child-device enumeration is unsupported.
+The library implements the IBM-prefixed QDMI device interface: device lifecycle,
+sessions, metadata queries, and jobs. Supported program formats are OpenQASM 3,
+QPY, and the [Executor extension](api.md#executor-extension). Child-device
+enumeration is unsupported.
 
 The {doc}`C/C++ API reference <c-cpp-api>` covers the device interface. The
-[QDMI reference](https://munich-quantum-software-stack.github.io/QDMI/v1.4.1/)
+[QDMI reference](https://munich-quantum-software-stack.github.io/QDMI/latest/)
 covers the client interface and shared types.
 
 <!-- rumdl-disable MD033 -->
@@ -38,7 +38,10 @@ the available IDs.
 Initialization reads backend configuration and calibration properties into a
 session snapshot. Site and operation handles remain stable until that session is
 freed and cannot be used with another session. Create a new session for a fresh
-calibration snapshot. Status and queue queries fetch current backend status.
+calibration snapshot. Status and queue queries each fetch the current backend
+status. Use `QDMI_DEVICE_PROPERTY_STATUSSNAPSHOT` to read both values from a
+single response. If IBM omits the availability flag, the snapshot still reports
+the queue length.
 
 | Queries                      | Behavior                                                                                                                               |
 | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
